@@ -5,13 +5,22 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { containsPoint } from '../../src/lib/geo.ts';
-import { AGENCY_LABELS, CATEGORY_LABELS, SPECIES_LABELS, type DataMeta, type DetailProps, type LandCollection } from '../../src/types.ts';
+import {
+  AGENCY_LABELS,
+  CATEGORY_LABELS,
+  SPECIES_LABELS,
+  type DataMeta,
+  type DetailProps,
+  type DrawnHuntsFile,
+  type LandCollection,
+} from '../../src/types.ts';
 
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(`../../public/data/${path}`, import.meta.url), 'utf8')) as T;
 
 const lands = read<LandCollection>('lands.geojson');
 const meta = read<DataMeta>('meta.json');
 const details = read<{ features: { properties: DetailProps }[] }>('details.geojson');
+const drawn = read<DrawnHuntsFile>('drawn-hunts.json');
 const TEXAS = [-107, 25.5, -93, 37]; // generous outline of Texas plus border lakes
 
 describe('lands.geojson', () => {
@@ -77,5 +86,51 @@ describe('details.geojson', () => {
       expect(d.kind.length).toBeGreaterThan(0);
       if (d.landId) expect(ids.has(d.landId), d.landId).toBe(true);
     }
+  });
+});
+
+describe('drawn-hunts.json', () => {
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const linked = new Map<string, string[]>();
+  for (const { properties: p } of lands.features) for (const c of p.drawn ?? []) linked.set(c, [...(linked.get(c) ?? []), p.id]);
+
+  it('links every hunt area to a land and every land code to an area', () => {
+    const codes = Object.keys(drawn.areas);
+    expect(codes.length).toBeGreaterThan(100);
+    for (const c of codes) expect(linked.has(c), `area ${c} ${drawn.areas[c].name} has no land`).toBe(true);
+    for (const c of linked.keys()) expect(drawn.areas[c], `land code ${c}`).toBeDefined();
+    expect(meta.counts.drawnAreas).toBe(codes.length);
+  });
+
+  it('marks every land with drawn hunts as open to drawn hunts', () => {
+    for (const { properties: p } of lands.features) {
+      if (!p.drawn?.length) continue;
+      expect(p.access, p.id).toContain('draw');
+      expect(['open', 'limited'], p.id).toContain(p.status);
+    }
+  });
+
+  it('has well-formed hunts', () => {
+    let hunts = 0;
+    for (const a of Object.values(drawn.areas)) {
+      expect(a.url, a.code).toMatch(/^https:\/\/tpwd\.texas\.gov\//);
+      for (const h of a.hunts) {
+        hunts++;
+        expect(h.title, `${a.code} ${h.code}`).toBeTruthy();
+        for (const [start, end] of h.dates) {
+          expect(start, `${a.code} ${h.code}`).toMatch(ISO);
+          expect(end >= start, `${a.code} ${h.code} ${start}–${end}`).toBe(true);
+        }
+        if (h.deadline) expect(h.deadline).toMatch(ISO);
+        if (h.brochure) expect(h.brochure).toMatch(/^https:\/\/([a-z0-9-]+\.)*texas\.gov\//);
+        if (h.lastYear?.success != null) expect(h.lastYear.success).toBeLessThanOrEqual(100);
+      }
+      for (const s of a.history ?? []) {
+        expect(s.season, a.code).toMatch(/^\d{4}-\d{2}$/);
+        expect(s.successful, `${a.code} ${s.season}`).toBeLessThanOrEqual(s.hunters);
+        for (const k of Object.keys(s.harvest)) expect(Object.keys(SPECIES_LABELS), a.code).toContain(k);
+      }
+    }
+    expect(meta.counts.drawnHunts).toBe(hunts);
   });
 });

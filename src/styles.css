@@ -955,6 +955,76 @@ select {
   white-space: pre-line;
 }
 
+/* Drawn hunts */
+.hunt {
+  padding: 12px 0 8px;
+  border-top: 1px solid var(--grid);
+}
+.drawn-area > h3 + .hunt,
+.drawn-area > .callout + .hunt,
+.drawn-area > .hunt:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.hunt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+}
+.hunt-head h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0;
+}
+.hunt-facts > div {
+  grid-template-columns: 96px 1fr;
+}
+.date-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.date-list .past {
+  color: var(--ink-2);
+}
+.hunt-tip {
+  margin: 2px 0 6px;
+  font-size: 12.5px;
+}
+.hunt-rules {
+  margin: 4px 0 6px;
+  font-size: 13px;
+}
+.hunt-rules summary {
+  cursor: pointer;
+  padding: 4px 0;
+  font-weight: 600;
+}
+.hunt-rules h5 {
+  margin: 8px 0 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.hunt-links {
+  margin: 6px 0 8px;
+  font-size: 13px;
+}
+.data-table caption {
+  caption-side: top;
+  padding: 0 0 6px;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.drawn-area .table-scroll {
+  margin-top: 10px;
+}
+
 .status-badge {
   display: inline-flex;
   align-items: center;

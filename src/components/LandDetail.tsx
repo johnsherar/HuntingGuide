@@ -3,16 +3,23 @@ import { MAP_CLASS_LABELS, mapClass } from '../lib/colors.ts';
 import { fmtAcres, fmtMiles } from '../lib/format.ts';
 import { formatCoord } from '../lib/geo.ts';
 import type { LandFeature } from '../types.ts';
-import { ACCESS_LABELS, AGENCY_LABELS, CATEGORY_LABELS, SPECIES_LABELS } from '../types.ts';
+import { ACCESS_LABELS, AGENCY_LABELS, CATEGORY_SINGULAR, SPECIES_LABELS } from '../types.ts';
 import { ConditionsPanel } from './ConditionsPanel.tsx';
+import { DrawnHuntsPanel } from './DrawnHuntsPanel.tsx';
 import { WeatherPanel } from './WeatherPanel.tsx';
 
-export type DetailTab = 'overview' | 'weather' | 'conditions';
+export type DetailTab = 'overview' | 'drawn' | 'weather' | 'conditions';
 export const DETAIL_TABS: { id: DetailTab; label: string }[] = [
   { id: 'overview', label: 'Rules & access' },
+  { id: 'drawn', label: 'Drawn hunts' },
   { id: 'weather', label: 'Weather' },
   { id: 'conditions', label: 'Conditions' },
 ];
+
+/** Tabs that apply to a land (Drawn hunts only where TPWD holds them). */
+export function tabsFor(land: LandFeature) {
+  return DETAIL_TABS.filter((t) => t.id !== 'drawn' || (land.properties.drawn?.length ?? 0) > 0);
+}
 
 interface Props {
   land: LandFeature;
@@ -37,11 +44,17 @@ function Overview({ land, nearby, distance, originLabel, onSelect }: Pick<Props,
   const [lon, lat] = p.center;
   return (
     <div className="tab-body">
-      {p.approximate && (
+      {p.locationWithheld ? (
         <p className="callout">
-          No public boundary was available, so this land is shown as a point near its entrance. Get the hunting map from the agency
-          before you go.
+          The exact hunt location is given only to drawn hunters, so this point marks the general area, not the land itself.
         </p>
+      ) : (
+        p.approximate && (
+          <p className="callout">
+            No public boundary was available, so this land is shown as a point near its entrance or headquarters. Get the hunting map
+            from the agency before you go.
+          </p>
+        )
       )}
       <section className="panel-section">
         <h3>What you need</h3>
@@ -150,12 +163,17 @@ function Overview({ land, nearby, distance, originLabel, onSelect }: Pick<Props,
             </div>
           )}
           <div>
-            <dt>Center</dt>
+            <dt>{p.locationWithheld ? 'General area' : 'Center'}</dt>
             <dd>
-              {formatCoord(p.center)}{' '}
-              <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`} target="_blank" rel="noopener noreferrer">
-                Directions
-              </a>
+              {formatCoord(p.center)}
+              {!p.locationWithheld && (
+                <>
+                  {' '}
+                  <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`} target="_blank" rel="noopener noreferrer">
+                    Directions
+                  </a>
+                </>
+              )}
             </dd>
           </div>
         </dl>
@@ -202,8 +220,10 @@ function Overview({ land, nearby, distance, originLabel, onSelect }: Pick<Props,
 }
 
 export function LandDetail(props: Props) {
-  const { land, tab, onTab, onClose, onZoom } = props;
+  const { land, onTab, onClose, onZoom } = props;
   const p = land.properties;
+  const tabs = tabsFor(land);
+  const tab = tabs.some((t) => t.id === props.tab) ? props.tab : 'overview';
   const cls = mapClass(p);
   const [copied, setCopied] = useState(false);
   const share = async () => {
@@ -223,7 +243,7 @@ export function LandDetail(props: Props) {
         </button>
         <h2 id="detail-title">{p.name}</h2>
         <p className="detail-sub">
-          {CATEGORY_LABELS[p.category].replace(/s$/, '').replace(/Lakes$/, 'Lake')} · {p.manager}
+          {CATEGORY_SINGULAR[p.category]} · {p.manager}
         </p>
         <div className="detail-badges">
           <span className="class-badge">
@@ -235,20 +255,22 @@ export function LandDetail(props: Props) {
           <button type="button" className="button" onClick={onZoom}>
             Zoom to
           </button>
-          <a
-            className="button"
-            href={`https://www.google.com/maps/dir/?api=1&destination=${p.center[1]},${p.center[0]}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Directions
-          </a>
+          {!p.locationWithheld && (
+            <a
+              className="button"
+              href={`https://www.google.com/maps/dir/?api=1&destination=${p.center[1]},${p.center[0]}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Directions
+            </a>
+          )}
           <button type="button" className="button" onClick={share}>
             {copied ? 'Link copied' : 'Copy link'}
           </button>
         </div>
         <div className="tabs" role="tablist" aria-label="Land details">
-          {DETAIL_TABS.map((t) => (
+          {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
@@ -266,6 +288,7 @@ export function LandDetail(props: Props) {
       </header>
       <div className="detail-body" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === 'overview' && <Overview {...props} />}
+        {tab === 'drawn' && <DrawnHuntsPanel land={land} />}
         {tab === 'weather' && <WeatherPanel land={land} />}
         {tab === 'conditions' && <ConditionsPanel land={land} />}
       </div>

@@ -17,7 +17,7 @@ import type { DataMeta, LandFeature } from './types.ts';
 type Sheet = 'peek' | 'half' | 'full';
 
 const BASEMAP_IDS: BasemapId[] = ['map', 'streets', 'topo', 'satellite'];
-const TABS: DetailTab[] = ['overview', 'weather', 'conditions'];
+const TABS: DetailTab[] = ['overview', 'drawn', 'weather', 'conditions'];
 
 function unionBbox(lands: LandFeature[]): BBox | null {
   if (!lands.length) return null;

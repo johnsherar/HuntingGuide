@@ -64,6 +64,8 @@ export type Agency =
   | 'USBR'
   | 'RIVER' // river authority / water district
   | 'PRIVATE' // private cooperator (e.g. utility or timber company) leased by TPWD
+  | 'TFS' // Texas A&M Forest Service (state forests)
+  | 'LOCAL' // city or county
   | 'UNIVERSITY';
 
 export interface LinkRef {
@@ -121,6 +123,10 @@ export interface LandProps {
   source: string;
   /** True when the geometry is a point because no public boundary was available. */
   approximate?: boolean;
+  /** True when the point marks only the general area because the agency gives the exact spot to drawn hunters only. */
+  locationWithheld?: boolean;
+  /** TPWD drawn-hunt area codes for this land (details in drawn-hunts.json). */
+  drawn?: string[];
 }
 
 export type LandGeometry = Polygon | MultiPolygon | Point;
@@ -154,6 +160,74 @@ export interface ReservoirInfo {
   timestamp?: string;
 }
 
+/** One TPWD drawn hunt (a hunt category at one area) for the current season. */
+export interface DrawnHunt {
+  /** TPWD hunt category code, e.g. "ADE". */
+  code: string;
+  /** e.g. "Archery Deer" */
+  title: string;
+  /** Application fee per adult in dollars. */
+  appFee?: number;
+  /** TPWD showed the application period as over when the data was built. */
+  expired?: boolean;
+  /** Application deadline (ISO date). */
+  deadline?: string;
+  /** e.g. "1–4 people per application" */
+  groupSize?: string;
+  /** Adults must hold the Annual Public Hunting Permit to apply. */
+  aphRequired?: boolean;
+  /** Hunt periods as [first day, last day] ISO dates. */
+  dates: [string, string][];
+  bag?: string[];
+  meansAllowed?: string;
+  meansNotAllowed?: string;
+  restrictions?: string;
+  method?: string;
+  baiting?: string;
+  /** Permits (or groups) available this season. */
+  available?: number;
+  unit?: 'permits' | 'groups';
+  /** Permit fee per adult and per youth hunter, in dollars. */
+  feeAdult?: number;
+  feeYouth?: number;
+  ages?: string[];
+  /** Last season's applications, permits (or groups) and hunter success rate (%). */
+  lastYear?: { applications?: number; permits?: number; success?: number };
+  /** Standby hunters may be taken on the first day. */
+  standby?: boolean;
+  brochure?: string;
+  notes?: string[];
+}
+
+/** Results of all TPWD drawn hunts at one area in one season. */
+export interface HarvestSeason {
+  /** e.g. "2025-26" */
+  season: string;
+  /** Hunt periods held. */
+  hunts: number;
+  hunters: number;
+  successful: number;
+  /** Animals taken, by game group. */
+  harvest: Partial<Record<Species, number>>;
+}
+
+export interface DrawnArea {
+  code: string;
+  name: string;
+  /** TPWD area page with the hunts and the application links. */
+  url: string;
+  notice?: string;
+  hunts: DrawnHunt[];
+  /** Past seasons, newest first. */
+  history?: HarvestSeason[];
+}
+
+export interface DrawnHuntsFile {
+  season: string;
+  retrieved: string;
+  areas: Record<string, DrawnArea>;
+}
+
 export interface DataMeta {
   generated: string;
   counts: Record<string, number>;
@@ -165,13 +239,27 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   wma: 'Wildlife Management Areas',
   phl: 'TPWD Public Hunting Lands',
   dove: 'Dove & Small Game Leases',
-  'state-park': 'State Parks (public hunts)',
+  'state-park': 'State Parks & Natural Areas',
   corps: 'Army Corps of Engineers Lakes',
   forest: 'National Forests & Grasslands',
   refuge: 'National Wildlife Refuges',
   nps: 'National Park Service',
   blm: 'Bureau of Land Management',
   military: 'Military Installations',
+};
+
+/** Singular form for one land, e.g. the detail panel subtitle. */
+export const CATEGORY_SINGULAR: Record<Category, string> = {
+  wma: 'Wildlife Management Area',
+  phl: 'TPWD Public Hunting Land',
+  dove: 'Dove & Small Game Lease',
+  'state-park': 'State Park or Natural Area',
+  corps: 'Army Corps of Engineers Lake',
+  forest: 'National Forest or Grassland',
+  refuge: 'National Wildlife Refuge',
+  nps: 'National Park Service',
+  blm: 'Bureau of Land Management',
+  military: 'Military Installation',
 };
 
 export const SPECIES_LABELS: Record<Species, string> = {
@@ -216,5 +304,7 @@ export const AGENCY_LABELS: Record<Agency, string> = {
   USBR: 'Bureau of Reclamation',
   RIVER: 'River authority / water district',
   PRIVATE: 'Private cooperator (TPWD lease)',
+  TFS: 'Texas A&M Forest Service',
+  LOCAL: 'City or county',
   UNIVERSITY: 'University',
 };

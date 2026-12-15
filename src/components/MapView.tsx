@@ -24,7 +24,7 @@ import {
   type OverlayState,
 } from '../lib/mapStyle.ts';
 import type { LandFeature } from '../types.ts';
-import { CATEGORY_LABELS } from '../types.ts';
+import { CATEGORY_SINGULAR } from '../types.ts';
 
 setWorkerUrl(workerUrl);
 
@@ -230,7 +230,7 @@ export function MapView(props: Props) {
           tip.setLngLat(e.lngLat).setDOMContent(popupContent(title, lines.slice(0, 1))).addTo(map);
         } else if (land) {
           const p = land.properties;
-          const line = `${CATEGORY_LABELS[p.category].replace(/s$/, '')} · ${MAP_CLASS_SHORT[mapClass(p)]}`;
+          const line = `${CATEGORY_SINGULAR[p.category]} · ${MAP_CLASS_SHORT[mapClass(p)]}`;
           tip.setLngLat(e.lngLat).setDOMContent(popupContent(p.name, [line])).addTo(map);
         } else {
           tip.remove();

@@ -1,6 +1,6 @@
 /** Loading of the static data files the build pipeline writes to public/data. */
 import type { FeatureCollection, Point } from 'geojson';
-import type { DataMeta, LandCollection, ReservoirInfo } from '../types.ts';
+import type { DataMeta, DrawnHuntsFile, LandCollection, ReservoirInfo } from '../types.ts';
 
 /** Absolute URL of a data file. MapLibre fetches from a worker, so relative URLs would break. */
 export function dataUrl(path: string): string {
@@ -40,3 +40,4 @@ export const loadReservoirs = () => getJson<Record<string, ReservoirInfo>>('rese
 export const loadTaxa = () => getJson<Record<string, TaxonRef[]>>('taxa.json');
 export const loadBoatRamps = () => getJson<BoatRampCollection>('overlays/boat-ramps.geojson');
 export const loadCwd = () => getJson<CwdCollection>('overlays/cwd.geojson');
+export const loadDrawnHunts = () => getJson<DrawnHuntsFile>('drawn-hunts.json');

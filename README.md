@@ -1,19 +1,19 @@
 # Texas Public Hunting Map
 
-An interactive map of the public land in Texas where you can hunt. It covers TPWD Wildlife Management Areas and public hunting units, Army Corps of Engineers lakes, national forests and grasslands, national wildlife refuges, National Park Service units, BLM land and military bases with public hunting programs. For each place it shows what you need to hunt there, the legal game, current and past weather, and other field conditions.
+An interactive map of the public land in Texas where you can hunt. It covers TPWD Wildlife Management Areas and public hunting units, state parks and natural areas with drawn hunts, Army Corps of Engineers lakes, national forests and grasslands, national wildlife refuges, National Park Service units, BLM land and military bases with public hunting programs. For each place it shows what you need to hunt there, the legal game, TPWD drawn hunts with last season's odds, current and past weather, and other field conditions.
 
 It is a static web app. The land data is built ahead of time into `public/data/`. Weather, water, drought and wildlife data are fetched live in the browser from free public APIs that need no keys, so there is no server to run.
 
 ## What's on the map
 
-263 places, colored by what you need to hunt there:
+326 places, colored by what you need to hunt there:
 
 | Land type | Places | Typical access |
 |---|---:|---|
 | TPWD Wildlife Management Areas | 80 | APH permit, drawn hunts, or both |
-| TPWD Public Hunting Lands | 9 | APH permit |
+| TPWD Public Hunting Lands | 29 | APH permit; drawn hunts on state forests, a city lake and leased private ranches |
 | TPWD dove & small game leases | 99 | APH permit, in season |
-| State parks in the APH program | 7 | APH permit |
+| State parks & natural areas | 50 | Drawn hunts; 7 are also in the APH program |
 | Army Corps of Engineers lakes | 27 | License only or a USACE permit; a few drawn hunts; 3 closed |
 | National forests & grasslands | 10 | License; APH on the WMA units inside them |
 | National wildlife refuges | 20 | Refuge permit; big game usually drawn; 2 closed |
@@ -30,6 +30,8 @@ The map colors are:
 - **Closed** (hatched): hidden unless you ask for it.
 
 Closer in, TPWD units show their compartments, no-hunt zones, private inholdings, parking areas, campsites, boat ramps, blinds and water troughs.
+
+All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not already a mapped unit (most state parks and natural areas, the state forests and TPWD's hunts on leased private ranches), it was added with its PAD-US boundary, or as a point when no boundary was available. TPWD gives the location of private-ranch hunts only to drawn hunters, so those points mark the general area and have no directions link.
 
 ## Features
 
@@ -49,6 +51,11 @@ Closer in, TPWD units show their compartments, no-hunt zones, private inholdings
   - Weapon restrictions and notes.
   - Official links.
   - Other public land within 30 miles.
+- **Drawn hunts tab** (on the 131 places with TPWD drawn hunts):
+  - Every 2026-27 hunt: dates, permits or groups, fees, group size, application deadline, and whether TPWD is taking applications now.
+  - Last season's applications per permit (your draw odds) and hunter success.
+  - Bag limits, legal means, hunt method, baiting, age rules, standby notes and the TPWD brochure.
+  - Results by season since 2020-21: hunts, hunters, share who took game, and the harvest by species.
 - **Weather tab:**
   - National Weather Service alerts and current conditions.
   - Barometric pressure trend and a 7-day forecast.
@@ -94,7 +101,9 @@ npm run preview    # serve dist/ locally
 | [TPWD Public Hunting Lands Map Booklet](https://tpwd.texas.gov/huntwild/hunt/public/annual_public_hunting/) (2026-27) | Legal game, on-site registration, means and methods |
 | [TPWD open data](https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services) | WMA boundaries, hunting zones, counties, ecoregions, boat ramps, CWD detections |
 | [USACE Fort Worth District Hunting Guide](https://www.swf-wc.usace.army.mil/lake/Fort%20Worth%20District%20Hunting%20Guide%202026-2027_FINAL_11%20AUG%202026.pdf) (2026-27) | Lake-by-lake hunting rules, transcribed by hand |
-| [USGS PAD-US 4.1](https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview) | Boundaries for Corps, Forest Service, NPS, BLM and military land |
+| [TPWD Public Hunt Drawings](https://tpwd.texas.gov/huntwild/hunt/public/public_hunt_drawing/hunt-areas.phtml) (2026-27) | Drawn-hunt areas and their hunts: dates, permits, fees, deadlines, rules, last season's applications and success |
+| [TPWD drawn-hunt harvest data](https://tpwd.texas.gov/huntwild/hunt/public/public_hunt_drawing/statistics/) (2020-21 to 2025-26) | Hunters, success and harvest by area and season |
+| [USGS PAD-US 4.1](https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview) | Boundaries for Corps, Forest Service, NPS, BLM and military land, state parks and natural areas, and state forests |
 | [USACE Tulsa District site boundaries](https://services8.arcgis.com/GvI5dZtQIoT0Fznq/arcgis/rest/services/SiteAreaFee/FeatureServer) | Lake Texoma |
 | [USFWS Interest boundaries](https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWSInterest_Simplified_Authoritative/FeatureServer) | National wildlife refuges |
 | [50 CFR 32.62](https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62), [USFS](https://www.fs.usda.gov/r08/texas/recreation/explore-forest/hunting-nfgt) and [NPS](https://www.nps.gov/) hunting pages | Rules for refuges, national forests and park units |
@@ -160,8 +169,6 @@ This is not an official source. Boundaries can be approximate or out of date, an
 
 These would add the most for finding public hunting opportunities:
 
-- **TPWD drawn hunts:** the Public Hunting Drawing categories, with application deadlines and permit counts per area. You could then filter by hunt dates and see your odds.
-- **WMA harvest reports:** TPWD's per-area harvest and hunter-success figures, to compare places by results.
 - **eBird:** recent waterfowl, dove and sandhill crane sightings, which are far denser than iNaturalist's for birds. The API is free but needs a key.
 - **USDA Cropland Data Layer:** sunflower, wheat, corn and rice fields around dove leases and coastal waterfowl areas.
 - **NOAA tide predictions:** for coastal units such as Matagorda Island, J.D. Murphree and the bay refuges.

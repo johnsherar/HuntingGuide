@@ -9,6 +9,7 @@ import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { Category, DataMeta, LandCollection, LandFeature, ReservoirInfo } from '../../src/types.ts';
 import { acresOf, bboxOf, labelPoint, PolygonIndex, roundGeom, toPolygonal, type Polygonal } from './geo.ts';
+import { loadDrawnHunts } from './sources/drawn.ts';
 import { loadFederal } from './sources/federal.ts';
 import {
   loadBoatRamps,
@@ -175,6 +176,16 @@ function stripEmpty(l: LandFeature) {
   }
 }
 
+/** Run an optional source; on failure log it and carry on with the fallback. */
+async function safe<T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    log(`  ! ${label} failed: ${String(err).slice(0, 200)}`);
+    return fallback;
+  }
+}
+
 async function main() {
   const t0 = Date.now();
   const retrieved = new Date().toISOString().slice(0, 10);
@@ -190,6 +201,9 @@ async function main() {
   linkCorpsToTpwd(corps, tpwd.lands);
 
   const lands: LandFeature[] = [...tpwd.lands, ...corps, ...keptFederal];
+  // Drawn hunts update the lands they belong to and add lands for the rest.
+  const drawn = await safe('TPWD drawn hunts', () => loadDrawnHunts(lands), null);
+  if (drawn) lands.push(...drawn.newLands);
   const ids = new Set<string>();
   for (const l of lands) {
     if (ids.has(l.properties.id)) throw new Error(`Duplicate land id ${l.properties.id}`);
@@ -210,17 +224,11 @@ async function main() {
   const details: FeatureCollection = { type: 'FeatureCollection', features: tpwd.details as Feature<Geometry>[] };
   await writeJson('details.geojson', details);
 
+  if (drawn) await writeJson('drawn-hunts.json', drawn.file);
+
   await writeJson('overlays/counties.geojson', counties.display);
   await writeJson('overlays/ecoregions.geojson', ecoregions.display);
   const empty: FeatureCollection = { type: 'FeatureCollection', features: [] };
-  const safe = async <T,>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> => {
-    try {
-      return await fn();
-    } catch (err) {
-      log(`  ! ${label} failed: ${String(err).slice(0, 200)}`);
-      return fallback;
-    }
-  };
   await writeJson('overlays/zones.geojson', await safe('zones', loadZones, empty));
   await writeJson('overlays/boat-ramps.geojson', await safe('boat ramps', loadBoatRamps, empty as FeatureCollection<any>));
   const cwd = await safe('CWD', loadCwd, empty as FeatureCollection<any>);
@@ -234,6 +242,10 @@ async function main() {
   await writeJson('taxa.json', await safe('iNaturalist taxa', loadTaxa, {}));
 
   const counts: Record<string, number> = { total: lands.length, details: tpwd.details.length, cwd: cwd.features.length };
+  if (drawn) {
+    counts.drawnAreas = drawn.counts.areas;
+    counts.drawnHunts = drawn.counts.hunts;
+  }
   for (const l of lands) {
     counts[`category:${l.properties.category}`] = (counts[`category:${l.properties.category}`] ?? 0) + 1;
     counts[`status:${l.properties.status}`] = (counts[`status:${l.properties.status}`] ?? 0) + 1;
@@ -245,9 +257,11 @@ async function main() {
     sources: [
       { name: 'TPWD Public Hunt Locator (APH units, dove leases, unit details)', url: 'https://tpwd.texas.gov/arcgis/rest/services/Wildlife/TPWD_PublicHuntLocatorMap/MapServer', retrieved },
       { name: 'TPWD 2026-27 Public Hunting Lands Map Booklet (legal game, OSR, means & methods)', url: 'https://tpwd.texas.gov/huntwild/hunt/public/annual_public_hunting/', retrieved },
+      { name: 'TPWD Public Hunt Drawings 2026-27 (hunt areas, dates, permits, fees, last year\'s applications and success)', url: 'https://tpwd.texas.gov/huntwild/hunt/public/public_hunt_drawing/hunt-areas.phtml', retrieved },
+      { name: 'TPWD drawn-hunt harvest data, 2020-21 to 2025-26', url: 'https://tpwd.texas.gov/huntwild/hunt/public/public_hunt_drawing/statistics/', retrieved },
       { name: 'TPWD WMA boundaries, hunting zones, counties, ecoregions, boat ramps, CWD detections', url: 'https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services', retrieved },
       { name: 'USACE Fort Worth District 2026-27 Public Hunting Guide', url: SWF_GUIDE_URL, retrieved, notes: 'Lake rules transcribed by hand.' },
-      { name: 'USGS PAD-US 4.1 Fee Managers (USACE, USFS, NPS, BLM, DOD boundaries)', url: 'https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview', retrieved },
+      { name: 'USGS PAD-US 4.1 Fee Managers (USACE, USFS, NPS, BLM, DOD, state park and state forest boundaries)', url: 'https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview', retrieved },
       { name: 'USACE Tulsa District site boundaries (Lake Texoma)', url: 'https://services8.arcgis.com/GvI5dZtQIoT0Fznq/arcgis/rest/services/SiteAreaFee/FeatureServer', retrieved },
       { name: 'USFWS Interest boundaries (national wildlife refuges)', url: 'https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWSInterest_Simplified_Authoritative/FeatureServer', retrieved },
       { name: '50 CFR 32.62 — refuge hunting regulations for Texas', url: 'https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62', retrieved },

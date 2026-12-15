@@ -59,6 +59,29 @@ export async function arcgisQuery<P = Record<string, any>>(
   return out;
 }
 
+/** Attributes (no geometry) of the features within `distanceM` meters of a point. */
+export async function arcgisNear<P = Record<string, any>>(
+  layerUrl: string,
+  pt: [number, number],
+  distanceM: number,
+  outFields: string,
+  throttleMs?: number,
+): Promise<P[]> {
+  const url = `${layerUrl}/query?${qs({
+    geometry: `${pt[0]},${pt[1]}`,
+    geometryType: 'esriGeometryPoint',
+    inSR: 4326,
+    spatialRel: 'esriSpatialRelIntersects',
+    distance: distanceM,
+    units: 'esriSRUnit_Meter',
+    outFields,
+    returnGeometry: false,
+    f: 'json',
+  })}`;
+  const res = await fetchJson<{ features?: { attributes: P }[] }>(url, { throttleMs });
+  return (res.features ?? []).map((f) => f.attributes);
+}
+
 export const SERVICES = {
   tpwdLocator: 'https://tpwd.texas.gov/arcgis/rest/services/Wildlife/TPWD_PublicHuntLocatorMap/MapServer',
   tpwdHosted: 'https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services',
