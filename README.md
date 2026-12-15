@@ -1,0 +1,176 @@
+# Texas Public Hunting Map
+
+An interactive map of the public land in Texas where you can hunt. It covers TPWD Wildlife Management Areas and public hunting units, Army Corps of Engineers lakes, national forests and grasslands, national wildlife refuges, National Park Service units, BLM land and military bases with public hunting programs. For each place it shows what you need to hunt there, the legal game, current and past weather, and other field conditions.
+
+It is a static web app. The land data is built ahead of time into `public/data/`. Weather, water, drought and wildlife data are fetched live in the browser from free public APIs that need no keys, so there is no server to run.
+
+## What's on the map
+
+263 places, colored by what you need to hunt there:
+
+| Land type | Places | Typical access |
+|---|---:|---|
+| TPWD Wildlife Management Areas | 80 | APH permit, drawn hunts, or both |
+| TPWD Public Hunting Lands | 9 | APH permit |
+| TPWD dove & small game leases | 99 | APH permit, in season |
+| State parks in the APH program | 7 | APH permit |
+| Army Corps of Engineers lakes | 27 | License only or a USACE permit; a few drawn hunts; 3 closed |
+| National forests & grasslands | 10 | License; APH on the WMA units inside them |
+| National wildlife refuges | 20 | Refuge permit; big game usually drawn; 2 closed |
+| National Park Service | 7 | NPS permit or license where open; 3 closed |
+| Bureau of Land Management | 1 | Drawn hunts |
+| Military bases | 3 | Installation access and hunting permit |
+
+The map colors are:
+
+- **APH permit** (blue)
+- **License or agency permit** (green)
+- **Drawn or restricted hunts only** (orange)
+- **Not verified** (gray): public land where the hunting status hasn't been confirmed.
+- **Closed** (hatched): hidden unless you ask for it.
+
+Closer in, TPWD units show their compartments, no-hunt zones, private inholdings, parking areas, campsites, boat ramps, blinds and water troughs.
+
+## Features
+
+- **Filters:**
+  - Search by name, county, unit number or agency.
+  - Land type, game (deer, turkey, hog, dove, waterfowl, quail, small game, migratory birds, javelina, exotics, alligator, predators), permit type, status, agency, county, ecoregion and minimum size.
+  - Distance from a town, coordinates or your location, with a radius.
+  - Every filter chip shows how many places it would match.
+- **Sorting:** nearest, name or size. The list and the map stay in sync.
+- **Layers:**
+  - Dove, duck, goose and sandhill crane zones; counties; Gould ecoregions; TPWD boat ramps; CWD detections.
+  - Live weather radar, the U.S. Drought Monitor, NLCD land cover and USGS hydrography.
+  - Basemaps: map, streets, topo and satellite.
+- **Rules & access tab:**
+  - What you need (APH, on-site registration, agency permits, drawings).
+  - Legal game and season lines from the TPWD map booklet or the managing agency's guide.
+  - Weapon restrictions and notes.
+  - Official links.
+  - Other public land within 30 miles.
+- **Weather tab:**
+  - National Weather Service alerts and current conditions.
+  - Barometric pressure trend and a 7-day forecast.
+  - **Hunt windows**: average conditions for the first and last hours of legal light, including the wind direction, so you can plan your approach.
+  - Hourly charts.
+  - The last 30 days compared with the same dates a year earlier.
+- **Conditions tab:**
+  - Legal shooting hours for the next 7 days, sun and moon times, and solunar periods.
+  - Lake level and storage (TWDB) and nearby USGS stream gauges.
+  - Drought category, iNaturalist game sightings nearby, CWD detections within 25 miles, and boat ramps.
+- **Sharing:** the whole view lives in the URL, so you can bookmark or share it.
+- **Display:** light and dark mode, a phone layout with a bottom sheet, keyboard navigation, and table views for the charts.
+
+## Getting started
+
+Requires Node.js 22.
+
+```sh
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Other scripts:
+
+```sh
+npm test           # unit tests (Vitest)
+npm run typecheck  # app, tests and data pipeline
+npm run build      # static site in dist/
+npm run preview    # serve dist/ locally
+```
+
+## Deploying
+
+`npm run build` writes a static site to `dist/`, data included. Asset paths are relative, so you can host it from any folder on any static host: GitHub Pages, Netlify, Cloudflare Pages, S3 or a plain web server.
+
+## Data sources
+
+### Built into `public/data` by the pipeline
+
+| Source | Used for |
+|---|---|
+| [TPWD Public Hunt Locator](https://tpwd.texas.gov/arcgis/rest/services/Wildlife/TPWD_PublicHuntLocatorMap/MapServer) | APH units, dove leases, unit details |
+| [TPWD Public Hunting Lands Map Booklet](https://tpwd.texas.gov/huntwild/hunt/public/annual_public_hunting/) (2026-27) | Legal game, on-site registration, means and methods |
+| [TPWD open data](https://services1.arcgis.com/1mtXwieMId59thmg/arcgis/rest/services) | WMA boundaries, hunting zones, counties, ecoregions, boat ramps, CWD detections |
+| [USACE Fort Worth District Hunting Guide](https://www.swf-wc.usace.army.mil/lake/Fort%20Worth%20District%20Hunting%20Guide%202026-2027_FINAL_11%20AUG%202026.pdf) (2026-27) | Lake-by-lake hunting rules, transcribed by hand |
+| [USGS PAD-US 4.1](https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview) | Boundaries for Corps, Forest Service, NPS, BLM and military land |
+| [USACE Tulsa District site boundaries](https://services8.arcgis.com/GvI5dZtQIoT0Fznq/arcgis/rest/services/SiteAreaFee/FeatureServer) | Lake Texoma |
+| [USFWS Interest boundaries](https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWSInterest_Simplified_Authoritative/FeatureServer) | National wildlife refuges |
+| [50 CFR 32.62](https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62), [USFS](https://www.fs.usda.gov/r08/texas/recreation/explore-forest/hunting-nfgt) and [NPS](https://www.nps.gov/) hunting pages | Rules for refuges, national forests and park units |
+| [Water Data for Texas](https://www.waterdatafortexas.org/reservoirs/statewide) | Reservoir level snapshot |
+| [U.S. Census TIGERweb](https://tigerweb.geo.census.gov/) | Texas outline |
+
+### Fetched live in the browser
+
+| Source | Used for |
+|---|---|
+| [Open-Meteo](https://open-meteo.com/) | Forecast, the last 30 days, last year's archive (ERA5) and place search |
+| [National Weather Service API](https://www.weather.gov/documentation/services-web-api) | Active alerts |
+| [USGS Water Data API](https://api.waterdata.usgs.gov/) | Stream flow and gauge height |
+| [U.S. Drought Monitor](https://droughtmonitor.unl.edu/) | Drought category at the land, and the map layer |
+| [iNaturalist](https://www.inaturalist.org/) | Game species observed nearby |
+| [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | NEXRAD radar tiles |
+| [MRLC NLCD 2021](https://www.mrlc.gov/) | Land cover layer |
+| [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) | Topo and satellite basemaps, hydrography |
+| [OpenFreeMap](https://openfreemap.org/) | Vector basemaps ([OpenStreetMap](https://www.openstreetmap.org/copyright) data) |
+
+Sun and moon times are computed on the device with [SunCalc](https://github.com/mourner/suncalc).
+
+## Rebuilding the data
+
+```sh
+npm run data                # fetch what isn't cached yet, then write public/data
+npm run data -- --refresh   # fetch everything again
+npm run data:offline        # rebuild from the cache only, no network
+```
+
+Responses are cached in `.cache/`, which git ignores, and reused until you pass `--refresh`. A full run from scratch can take several minutes, because the ArcGIS services are queried politely in small batches.
+
+Some parts change every season and need a yearly update:
+
+- the map booklet file names in `scripts/build-data/sources/tpwd.ts`;
+- the USACE guide URL and the hand-transcribed lake rules in `scripts/build-data/sources/usace.ts`;
+- the refuge, forest and park entries in `scripts/build-data/sources/federal.ts`.
+
+`npm test` includes checks on the committed data: unique ids, known codes, boundaries inside Texas, label points inside their land, and counts that match `meta.json`. These checks catch most pipeline mistakes before they reach the map.
+
+## Project layout
+
+```
+src/                 web app (React + MapLibre GL)
+  components/        panels, list, legend, layer control, charts
+  lib/               filters, map style, weather, astronomy, live data, formatting
+scripts/build-data/  data pipeline (run with tsx)
+public/data/         built data the app loads
+tests/               unit tests; tests/scripts covers the pipeline and the data
+```
+
+## Before you go
+
+This is not an official source. Boundaries can be approximate or out of date, and permits, seasons and closures change during the year.
+
+- Corps of Engineers outlines show the whole project, including the lake, parks and other areas closed to hunting.
+- Gray "not verified" land is public, but whether hunting is allowed there has not been confirmed.
+- Always check the managing agency's current map and rules, and the TPWD Outdoor Annual for your county.
+- Posted signs on site override anything shown here.
+- Solunar ratings are traditional folklore, not a forecast.
+
+## Ideas for more data
+
+These would add the most for finding public hunting opportunities:
+
+- **TPWD drawn hunts:** the Public Hunting Drawing categories, with application deadlines and permit counts per area. You could then filter by hunt dates and see your odds.
+- **WMA harvest reports:** TPWD's per-area harvest and hunter-success figures, to compare places by results.
+- **eBird:** recent waterfowl, dove and sandhill crane sightings, which are far denser than iNaturalist's for birds. The API is free but needs a key.
+- **USDA Cropland Data Layer:** sunflower, wheat, corn and rice fields around dove leases and coastal waterfowl areas.
+- **NOAA tide predictions:** for coastal units such as Matagorda Island, J.D. Murphree and the bay refuges.
+- **Forest Service Motor Vehicle Use Maps:** which roads are open to vehicles in the national forests and grasslands.
+- **County burn bans** (Texas A&M Forest Service): for campfires at camp.
+- **Deer breeding dates by region** (TPWD rut studies): to time a trip.
+- **NWS river forecasts:** expected flood stages at the gauges already shown, for river-bottom access.
+- **A weekly data refresh job** in CI, to keep reservoir levels and boundaries current.
+
+## License
+
+MIT. Each data source keeps its own terms; see the links above.

@@ -1,0 +1,220 @@
+/**
+ * Shared data model for the Texas Public Hunting Guide.
+ *
+ * The data pipeline (scripts/build-data) writes features that follow these
+ * types, and the web app reads them. Keep both sides in sync.
+ */
+import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson';
+
+/** Primary "land type" used for map colors and the main filter. */
+export type Category =
+  | 'wma' // TPWD Wildlife Management Area
+  | 'phl' // TPWD Public Hunting Land (leased / cooperative units in the APH program)
+  | 'dove' // TPWD Dove & Small Game lease
+  | 'state-park' // State park offering public hunts in the APH program
+  | 'corps' // U.S. Army Corps of Engineers lake project lands
+  | 'forest' // National forest or national grassland (USFS)
+  | 'refuge' // National wildlife refuge (USFWS)
+  | 'nps' // National Park Service preserve, recreation area or seashore
+  | 'blm' // Bureau of Land Management
+  | 'military'; // Military installation with a permit-based hunting program
+
+/**
+ * Hunting availability.
+ * - open: the public can hunt in season (with the permits listed in `access`)
+ * - limited: drawn / lottery hunts or restricted programs only
+ * - closed: no public hunting
+ * - unknown: boundary is public land but hunting status has not been verified
+ */
+export type HuntStatus = 'open' | 'limited' | 'closed' | 'unknown';
+
+/** What a hunter needs (beyond a Texas hunting license, which is always required). */
+export type AccessType =
+  | 'license' // hunting license (and stamps/endorsements) only
+  | 'aph' // TPWD Annual Public Hunting Permit
+  | 'permit' // free or fee permit from the managing agency (first-come)
+  | 'draw' // drawn / lottery permit
+  | 'military'; // installation access & hunting permit (e.g. iSportsman)
+
+/** Game groups used for filtering. */
+export type Species =
+  | 'deer'
+  | 'turkey'
+  | 'hog'
+  | 'dove'
+  | 'waterfowl'
+  | 'upland' // quail, pheasant
+  | 'small' // squirrel, rabbit, hare
+  | 'migratory' // woodcock, snipe, rails, gallinules, sandhill crane
+  | 'javelina'
+  | 'pronghorn'
+  | 'exotic' // aoudad, nilgai, axis and other exotics
+  | 'alligator'
+  | 'predator'; // coyote, raccoon, bobcat, nutria and other furbearers
+
+/** Agencies that own and/or administer hunting on a property. */
+export type Agency =
+  | 'TPWD'
+  | 'USACE'
+  | 'USFS'
+  | 'USFWS'
+  | 'NPS'
+  | 'BLM'
+  | 'DOD'
+  | 'USBR'
+  | 'RIVER' // river authority / water district
+  | 'PRIVATE' // private cooperator (e.g. utility or timber company) leased by TPWD
+  | 'UNIVERSITY';
+
+export interface LinkRef {
+  label: string;
+  url: string;
+}
+
+export interface LegalGameEntry {
+  /** e.g. "Dove", "Archery Only Feral Hogs" */
+  label: string;
+  /** e.g. "Each day of North Zone Dove Season." */
+  text: string;
+}
+
+export interface LandProps {
+  /** Stable identifier, e.g. "tpwd-725", "corps-whitney", "usfs-sam-houston" */
+  id: string;
+  name: string;
+  category: Category;
+  /** Owner and/or hunting administrator, first is the primary manager. */
+  agencies: Agency[];
+  /** Human readable manager line, e.g. "TPWD on U.S. Army Corps of Engineers land" */
+  manager: string;
+  status: HuntStatus;
+  access: AccessType[];
+  /** One or two sentences describing what is needed to hunt. */
+  permitSummary: string;
+  species: Species[];
+  /** Where the species list came from, shown in the UI. */
+  speciesSource?: string;
+  /** Legal game / season lines (TPWD map booklet or agency guide). */
+  legalGame?: LegalGameEntry[];
+  /** Weapon / means & methods restrictions. */
+  weapons?: string;
+  /** Additional rules worth knowing before you go. */
+  notes?: string[];
+  /** Acres (official if known, else computed from the boundary). */
+  acres?: number;
+  /** Counties the boundary touches. */
+  counties: string[];
+  /** Gould ecoregion(s) the boundary touches. */
+  ecoregions?: string[];
+  /** Representative point inside the boundary (used for labels, weather, distance). */
+  center: [number, number];
+  bbox: [number, number, number, number];
+  /** TPWD unit number when applicable. */
+  unit?: string;
+  /** TPWD On-Site Registration requirement text. */
+  osr?: string;
+  phone?: string;
+  links: LinkRef[];
+  /** Water Data for Texas reservoir slug for lake-level info. */
+  reservoir?: string;
+  /** Data provenance for the boundary. */
+  source: string;
+  /** True when the geometry is a point because no public boundary was available. */
+  approximate?: boolean;
+}
+
+export type LandGeometry = Polygon | MultiPolygon | Point;
+export type LandFeature = Feature<LandGeometry, LandProps>;
+export type LandCollection = FeatureCollection<LandGeometry, LandProps>;
+
+/** Detail features inside TPWD units (compartments, no-hunt zones, parking, ...). */
+export interface DetailProps {
+  /** Normalized kind, e.g. "no-hunt", "parking", "road" (see DETAIL_LABELS). */
+  kind: string;
+  /** Original TPWD class label. */
+  label?: string;
+  /** Unit id (LandProps.id) the feature belongs to, if known. */
+  landId?: string;
+  name?: string;
+  group: 'area' | 'facility' | 'route';
+}
+
+export interface ReservoirInfo {
+  slug: string;
+  name: string;
+  lon: number;
+  lat: number;
+  /** Water level (ft above datum) */
+  level?: number;
+  conservationPool?: number;
+  /** Percent of conservation storage full */
+  percentFull?: number;
+  /** Change in percent full over ~30 days */
+  percentChange30d?: number;
+  timestamp?: string;
+}
+
+export interface DataMeta {
+  generated: string;
+  counts: Record<string, number>;
+  sources: { name: string; url: string; retrieved: string; notes?: string }[];
+  season: string;
+}
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  wma: 'Wildlife Management Areas',
+  phl: 'TPWD Public Hunting Lands',
+  dove: 'Dove & Small Game Leases',
+  'state-park': 'State Parks (public hunts)',
+  corps: 'Army Corps of Engineers Lakes',
+  forest: 'National Forests & Grasslands',
+  refuge: 'National Wildlife Refuges',
+  nps: 'National Park Service',
+  blm: 'Bureau of Land Management',
+  military: 'Military Installations',
+};
+
+export const SPECIES_LABELS: Record<Species, string> = {
+  deer: 'Deer',
+  turkey: 'Turkey',
+  hog: 'Feral hog',
+  dove: 'Dove',
+  waterfowl: 'Waterfowl',
+  upland: 'Quail & pheasant',
+  small: 'Squirrel & rabbit',
+  migratory: 'Woodcock, snipe & crane',
+  javelina: 'Javelina',
+  pronghorn: 'Pronghorn',
+  exotic: 'Exotics & aoudad',
+  alligator: 'Alligator',
+  predator: 'Predators & furbearers',
+};
+
+export const ACCESS_LABELS: Record<AccessType, string> = {
+  license: 'Hunting license only',
+  aph: 'TPWD Annual Public Hunting (APH) Permit',
+  permit: 'Agency permit (first-come)',
+  draw: 'Drawn / lottery hunts',
+  military: 'Military installation permit',
+};
+
+export const STATUS_LABELS: Record<HuntStatus, string> = {
+  open: 'Open to public hunting',
+  limited: 'Drawn / restricted hunts only',
+  closed: 'Closed to hunting',
+  unknown: 'Hunting status not verified',
+};
+
+export const AGENCY_LABELS: Record<Agency, string> = {
+  TPWD: 'Texas Parks & Wildlife',
+  USACE: 'Army Corps of Engineers',
+  USFS: 'U.S. Forest Service',
+  USFWS: 'U.S. Fish & Wildlife Service',
+  NPS: 'National Park Service',
+  BLM: 'Bureau of Land Management',
+  DOD: 'Department of Defense',
+  USBR: 'Bureau of Reclamation',
+  RIVER: 'River authority / water district',
+  PRIVATE: 'Private cooperator (TPWD lease)',
+  UNIVERSITY: 'University',
+};
