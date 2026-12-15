@@ -49,6 +49,9 @@ export interface MapPalette {
   critical: string;
   /** Neutral fill for private in-holdings. */
   privateFill: string;
+  /** Forest roads for highway-legal vehicles (categorical violet), and routes open to OHVs (magenta): hues the land classes don't use. */
+  road: string;
+  ohv: string;
 }
 
 export const PALETTE: Record<Theme, MapPalette> = {
@@ -65,6 +68,8 @@ export const PALETTE: Record<Theme, MapPalette> = {
     baseline: '#c2c2c2',
     critical: '#dc3c3d',
     privateFill: '#7a7a7a',
+    road: '#6a4ce2',
+    ohv: '#ee7fac',
   },
   dark: {
     aph: '#338ced',
@@ -79,6 +84,8 @@ export const PALETTE: Record<Theme, MapPalette> = {
     baseline: '#474747',
     critical: '#dc3c3d',
     privateFill: '#9a9a9a',
+    road: '#9887ef',
+    ohv: '#e24d8b',
   },
 };
 

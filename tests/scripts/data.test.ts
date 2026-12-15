@@ -14,6 +14,7 @@ import {
   type DetailProps,
   type DrawnHuntsFile,
   type LandCollection,
+  type MvumProps,
   type TidesFile,
 } from '../../src/types.ts';
 
@@ -25,6 +26,7 @@ const details = read<{ features: { properties: DetailProps }[] }>('details.geojs
 const drawn = read<DrawnHuntsFile>('drawn-hunts.json');
 const crops = read<CropsFile>('crops.json');
 const tides = read<TidesFile>('tides.json');
+const mvum = read<{ features: { geometry: { type: string; coordinates: unknown }; properties: MvumProps }[] }>('overlays/mvum.geojson');
 const TEXAS = [-107, 25.5, -93, 37]; // generous outline of Texas plus border lakes
 
 describe('lands.geojson', () => {
@@ -196,5 +198,29 @@ describe('tides.json', () => {
       expect(s.lat).toBeGreaterThan(25.8);
       expect(s.lat).toBeLessThan(30.2);
     }
+  });
+});
+
+describe('overlays/mvum.geojson', () => {
+  const validDay = (v: number | undefined) => v != null && Math.floor(v / 100) >= 1 && Math.floor(v / 100) <= 12 && v % 100 >= 1 && v % 100 <= 31;
+
+  it('has Texas forest roads and trails with open dates', () => {
+    expect(mvum.features.length).toBeGreaterThan(500);
+    expect(meta.counts.mvum).toBe(mvum.features.length);
+    for (const f of mvum.features) {
+      const p = f.properties;
+      expect(['LineString', 'MultiLineString'], p.num).toContain(f.geometry.type);
+      expect(['road', 'trail'], p.num).toContain(p.kind);
+      expect(['highway', 'all', 'ohv'], p.num).toContain(p.vehicles);
+      expect(validDay(p.s1) && validDay(p.e1), `${p.num} ${p.s1}-${p.e1}`).toBe(true);
+      if (p.s2 != null) expect(validDay(p.s2) && validDay(p.e2), `${p.num} ${p.s2}-${p.e2}`).toBe(true);
+      const first = (f.geometry.type === 'LineString' ? f.geometry.coordinates : (f.geometry.coordinates as number[][][])[0]) as number[][];
+      const [x, y] = first[0];
+      expect(x >= TEXAS[0] && x <= TEXAS[2] && y >= TEXAS[1] && y <= TEXAS[3], p.num).toBe(true);
+    }
+  });
+
+  it('includes seasonal roads', () => {
+    expect(mvum.features.some((f) => !(f.properties.s1 === 101 && f.properties.e1 === 1231))).toBe(true);
   });
 });

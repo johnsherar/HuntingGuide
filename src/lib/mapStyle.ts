@@ -16,6 +16,7 @@ import { DROUGHT_COLORS, PALETTE, type Theme } from './colors.ts';
 import { dataUrl } from './data.ts';
 import type { LngLat } from './geo.ts';
 import { DROUGHT_TEXAS_URL } from './live.ts';
+import { mmddInTexas, openOnExpr } from './mvum.ts';
 
 export type BasemapId = 'map' | 'streets' | 'topo' | 'satellite';
 
@@ -35,6 +36,7 @@ export interface OverlayState {
   ecoregions: boolean;
   boatRamps: boolean;
   cwd: boolean;
+  mvum: boolean;
   radar: boolean;
   drought: boolean;
   landcover: boolean;
@@ -48,6 +50,7 @@ export const DEFAULT_OVERLAYS: OverlayState = {
   ecoregions: false,
   boatRamps: false,
   cwd: false,
+  mvum: false,
   radar: false,
   drought: false,
   landcover: false,
@@ -55,7 +58,7 @@ export const DEFAULT_OVERLAYS: OverlayState = {
 };
 
 type BoolOverlay = Exclude<keyof OverlayState, 'zones'>;
-const BOOL_KEYS: BoolOverlay[] = ['details', 'counties', 'ecoregions', 'boatRamps', 'cwd', 'radar', 'drought', 'landcover', 'hydro'];
+const BOOL_KEYS: BoolOverlay[] = ['details', 'counties', 'ecoregions', 'boatRamps', 'cwd', 'mvum', 'radar', 'drought', 'landcover', 'hydro'];
 
 export function overlaysToList(o: OverlayState): string[] {
   const list: string[] = BOOL_KEYS.filter((k) => o[k]);
@@ -182,6 +185,8 @@ export interface StyleContext {
   /** True once the map has been zoomed in far enough to want unit details. */
   detailsActive: boolean;
   origin: LngLat | null;
+  /** Today as month*100+day, for seasonal forest roads (defaults to today in Texas). */
+  today?: number;
 }
 
 /** Map class from status and access, as a MapLibre expression (mirrors colors.ts `mapClass`). */
@@ -580,6 +585,50 @@ function appLayers(ctx: StyleContext): { sources: Record<string, SourceSpecifica
       paint: { 'circle-radius': 11, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': p.ink, 'circle-stroke-width': 2.5 },
     },
   );
+  if (o.mvum) {
+    sources['app-mvum'] = { type: 'geojson', data: dataUrl('overlays/mvum.geojson'), attribution: 'Forest roads: USDA Forest Service MVUM' };
+    const openNow = openOnExpr(ctx.today ?? mmddInTexas());
+    // Zoom must be the top-level input, so the casing gets its own ramp rather than width + 2.5.
+    const routeWidth = (extra: number): ExpressionSpecification => [
+      'interpolate',
+      ['linear'],
+      ['zoom'],
+      8,
+      ['match', ['get', 'kind'], 'trail', 1 + extra, 1.4 + extra],
+      13,
+      ['match', ['get', 'kind'], 'trail', 2.2 + extra, 3 + extra],
+    ];
+    const width = routeWidth(0);
+    const color: ExpressionSpecification = ['match', ['get', 'vehicles'], 'highway', p.road, p.ohv];
+    over.push(
+      {
+        id: 'app-mvum-casing',
+        type: 'line',
+        source: 'app-mvum',
+        minzoom: 8,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': p.surface, 'line-width': routeWidth(2.5), 'line-opacity': 0.85 },
+      },
+      {
+        id: 'app-mvum-open',
+        type: 'line',
+        source: 'app-mvum',
+        minzoom: 8,
+        filter: openNow,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': color, 'line-width': width },
+      },
+      {
+        // Seasonal routes closed today: dashed.
+        id: 'app-mvum-closed',
+        type: 'line',
+        source: 'app-mvum',
+        minzoom: 8,
+        filter: ['!', openNow],
+        paint: { 'line-color': color, 'line-width': width, 'line-dasharray': [1.5, 1.5] },
+      },
+    );
+  }
   if (o.boatRamps) {
     sources['app-ramps'] = { type: 'geojson', data: dataUrl('overlays/boat-ramps.geojson'), attribution: 'Boat ramps: TPWD' };
     over.push({
@@ -658,7 +707,7 @@ export function composeStyle(base: StyleSpecification, ctx: StyleContext): Style
 
 /** Layers that respond to clicks, in priority order. */
 export const CLICK_LAYERS = {
-  points: ['app-detail-points', 'app-ramps', 'app-cwd'],
+  points: ['app-detail-points', 'app-ramps', 'app-cwd', 'app-mvum-open', 'app-mvum-closed'],
   lands: ['app-lands-point', 'app-centers', 'app-lands-fill', 'app-lands-closed'],
   areas: ['app-detail-nohunt', 'app-detail-private'],
 };

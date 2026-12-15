@@ -69,6 +69,26 @@ export function Legend({ overlays, counts, collapsedByDefault, detailsVisible }:
               </ul>
             </div>
           )}
+          {overlays.mvum && (
+            <div className="legend-group">
+              <div className="legend-title">Forest roads (MVUM)</div>
+              <ul className="legend-list">
+                <li>
+                  <span className="line-swatch line-road" aria-hidden="true" />
+                  <span className="legend-label">Open today, highway-legal vehicles</span>
+                </li>
+                <li>
+                  <span className="line-swatch line-ohv" aria-hidden="true" />
+                  <span className="legend-label">Open today, including OHVs</span>
+                </li>
+                <li>
+                  <span className="line-swatch line-road line-dashed" aria-hidden="true" />
+                  <span className="legend-label">Closed today (seasonal)</span>
+                </li>
+              </ul>
+              <p className="legend-note">Other roads and trails on national forest land are closed to motor vehicles. Zoom in to see the routes.</p>
+            </div>
+          )}
           {(overlays.cwd || overlays.boatRamps) && (
             <div className="legend-group">
               <ul className="legend-list">

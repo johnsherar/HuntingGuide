@@ -261,6 +261,32 @@ export interface TidesFile {
   lands: Record<string, [string, number][]>;
 }
 
+/** Who may drive a Forest Service route: highway-legal vehicles only, all vehicles, or off-highway vehicles. */
+export type MvumVehicles = 'highway' | 'all' | 'ohv';
+
+/** A road or trail on a Forest Service Motor Vehicle Use Map (overlays/mvum.geojson). */
+export interface MvumProps {
+  /** Forest road or trail number, e.g. "532" or "209B". */
+  num: string;
+  name?: string;
+  kind: 'road' | 'trail';
+  vehicles: MvumVehicles;
+  /**
+   * Open period as month*100+day: s1 901 and e1 215 for Sep 1 – Feb 15; 101–1231 is all year.
+   * Flat numbers, because map tiles turn nested arrays into strings.
+   */
+  s1: number;
+  e1: number;
+  /** A second open period, when there is one. */
+  s2?: number;
+  e2?: number;
+  /** "gravel", "paved", "dirt" or "improved dirt". */
+  surface?: string;
+  /** Roads maintained for high-clearance vehicles only. */
+  highClearance?: boolean;
+  district?: string;
+}
+
 export interface DataMeta {
   generated: string;
   counts: Record<string, number>;

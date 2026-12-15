@@ -131,6 +131,8 @@ export async function loadCrops(lands: LandFeature[]): Promise<CropsFile> {
   };
   // Two requests at a time: each clip takes the service a few seconds.
   await Promise.all([worker(), worker()]);
+  // Workers finish in any order; list lands in a stable order so rebuilds give the same file.
+  out.lands = Object.fromEntries(todo.flatMap((l) => (out.lands[l.properties.id] ? [[l.properties.id, out.lands[l.properties.id]]] : [])));
   log(`  crops for ${Object.keys(out.lands).length} lands (${failed} failed)`);
   return out;
 }

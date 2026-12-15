@@ -21,6 +21,7 @@ const allOn: OverlayState = {
   ecoregions: true,
   boatRamps: true,
   cwd: true,
+  mvum: true,
   radar: true,
   drought: true,
   landcover: true,
@@ -44,6 +45,20 @@ const ids = (s: StyleSpecification) => s.layers.map((l) => l.id);
 beforeAll(() => {
   // dataUrl() resolves data files against the page URL.
   vi.stubGlobal('window', { location: { href: 'http://localhost:5173/' } });
+});
+
+describe('forest roads', () => {
+  it('draws open and seasonally closed routes as separate layers', () => {
+    const style = composeStyle(base, ctx({ overlays: { ...DEFAULT_OVERLAYS, mvum: true }, today: 1215 }));
+    expect(ids(style)).toEqual(expect.arrayContaining(['app-mvum-casing', 'app-mvum-open', 'app-mvum-closed']));
+    const closed = style.layers.find((l) => l.id === 'app-mvum-closed');
+    expect(closed?.type === 'line' && closed.paint?.['line-dasharray']).toBeTruthy();
+    expect(ids(composeStyle(base, ctx()))).not.toContain('app-mvum-open');
+  });
+
+  it('keeps the overlay in the URL list', () => {
+    expect(overlaysFromList(overlaysToList({ ...DEFAULT_OVERLAYS, mvum: true })).mvum).toBe(true);
+  });
 });
 
 describe('composeStyle', () => {

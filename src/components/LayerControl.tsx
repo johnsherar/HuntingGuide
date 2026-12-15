@@ -14,6 +14,7 @@ const TOGGLES: { key: BoolKey; label: string; note: string }[] = [
   { key: 'details', label: 'Unit details', note: 'No-hunt zones, private in-holdings, parking, roads and campsites inside TPWD units (zoom in)' },
   { key: 'radar', label: 'Weather radar', note: 'Live NEXRAD reflectivity' },
   { key: 'drought', label: 'Drought', note: 'This week’s U.S. Drought Monitor' },
+  { key: 'mvum', label: 'Forest roads open to vehicles', note: 'Forest Service Motor Vehicle Use Maps: national forests and grasslands (zoom in)' },
   { key: 'cwd', label: 'CWD detections', note: 'Chronic wasting disease cases, all years' },
   { key: 'boatRamps', label: 'Boat ramps', note: 'Public boat ramps and launches' },
   { key: 'hydro', label: 'Streams and lakes', note: 'USGS hydrography' },

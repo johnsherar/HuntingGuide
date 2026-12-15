@@ -75,7 +75,8 @@ export function About({ open, onClose, meta }: Props) {
             </ul>
             <p className="muted">
               Built {meta.generated.slice(0, 10)} for the {meta.season} season. Live data in the panels comes from Open-Meteo, the National
-              Weather Service, USGS Water Data, the U.S. Drought Monitor, iNaturalist and the Iowa Environmental Mesonet radar. Base maps:
+              Weather Service, USGS Water Data, NOAA Tides &amp; Currents, the U.S. Drought Monitor, iNaturalist, eBird (with your own key) and the Iowa
+              Environmental Mesonet radar. Base maps:
               OpenFreeMap (OpenStreetMap contributors) and USGS The National Map.
             </p>
           </>

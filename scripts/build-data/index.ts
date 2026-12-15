@@ -22,6 +22,7 @@ import {
   loadTexasOutline,
   loadZones,
 } from './sources/overlays.ts';
+import { loadMvum } from './sources/mvum.ts';
 import { loadTides } from './sources/tides.ts';
 import { loadTpwd } from './sources/tpwd.ts';
 import { CORPS_LAKES, loadCorps, SWF_GUIDE_URL } from './sources/usace.ts';
@@ -239,6 +240,8 @@ async function main() {
   await writeJson('overlays/boat-ramps.geojson', await safe('boat ramps', loadBoatRamps, empty as FeatureCollection<any>));
   const cwd = await safe('CWD', loadCwd, empty as FeatureCollection<any>);
   await writeJson('overlays/cwd.geojson', cwd);
+  const mvum = await safe('USFS MVUM', () => loadMvum(texas), empty as FeatureCollection<any>);
+  await writeJson('overlays/mvum.geojson', mvum);
 
   const slugs = uniq(lands.map((l) => l.properties.reservoir).filter(Boolean) as string[]).sort();
   const centers = new Map<string, [number, number]>();
@@ -247,7 +250,7 @@ async function main() {
   await writeJson('reservoirs.json', Object.fromEntries(reservoirs.map((r) => [r.slug, r])));
   await writeJson('taxa.json', await safe('iNaturalist taxa', loadTaxa, {}));
 
-  const counts: Record<string, number> = { total: lands.length, details: tpwd.details.length, cwd: cwd.features.length };
+  const counts: Record<string, number> = { total: lands.length, details: tpwd.details.length, cwd: cwd.features.length, mvum: mvum.features.length };
   if (drawn) {
     counts.drawnAreas = drawn.counts.areas;
     counts.drawnHunts = drawn.counts.hunts;
@@ -271,6 +274,7 @@ async function main() {
       { name: 'USACE Tulsa District site boundaries (Lake Texoma)', url: 'https://services8.arcgis.com/GvI5dZtQIoT0Fznq/arcgis/rest/services/SiteAreaFee/FeatureServer', retrieved },
       { name: 'USFWS Interest boundaries (national wildlife refuges)', url: 'https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWSInterest_Simplified_Authoritative/FeatureServer', retrieved },
       { name: '50 CFR 32.62 — refuge hunting regulations for Texas', url: 'https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62', retrieved },
+      { name: 'USFS Motor Vehicle Use Maps (roads and trails open to motor vehicles, by season)', url: 'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer', retrieved },
       { name: 'USFS National Forests & Grasslands in Texas — hunting', url: 'https://www.fs.usda.gov/r08/texas/recreation/explore-forest/hunting-nfgt', retrieved },
       { name: 'National Park Service hunting pages (Big Thicket, Amistad, Lake Meredith)', url: 'https://www.nps.gov/', retrieved },
       { name: `USDA NASS Cropland Data Layer ${CDL_YEAR} (CropScape), crops in a box reaching 2 miles past each land`, url: 'https://nassgeodata.gmu.edu/CropScape/', retrieved },

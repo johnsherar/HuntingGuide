@@ -23,7 +23,8 @@ import {
   type BasemapId,
   type OverlayState,
 } from '../lib/mapStyle.ts';
-import type { LandFeature } from '../types.ts';
+import { isOpenOn, mmddInTexas, openText, VEHICLE_TEXT } from '../lib/mvum.ts';
+import type { LandFeature, MvumProps } from '../types.ts';
 import { CATEGORY_SINGULAR } from '../types.ts';
 
 setWorkerUrl(workerUrl);
@@ -61,6 +62,23 @@ function el(tag: string, className: string, text?: string): HTMLElement {
   node.className = className;
   if (text != null) node.textContent = text;
   return node;
+}
+
+/** Popup text for a Forest Service road or trail. */
+export function describeRoute(p: MvumProps, today = mmddInTexas()): { title: string; lines: string[] } {
+  const title = `${p.kind === 'trail' ? 'Trail' : 'Forest road'} ${p.num}${p.name ? ` · ${p.name}` : ''}`;
+  const when = openText(p);
+  const status = isOpenOn(p, today) ? 'Open today' : 'Closed today';
+  const road = [p.surface ? `${p.surface[0].toUpperCase()}${p.surface.slice(1)}` : '', p.highClearance ? 'high-clearance vehicles' : ''].filter(Boolean).join(', ');
+  return {
+    title,
+    lines: [
+      `${status} · ${when === 'All year' ? 'open all year' : `open ${when}`}`,
+      VEHICLE_TEXT[p.vehicles],
+      road,
+      p.district ? `${p.district}${/grassland/i.test(p.district) ? '' : ' Ranger District'}` : '',
+    ],
+  };
 }
 
 function popupContent(title: string, lines: string[], action?: { label: string; run: () => void }): HTMLElement {
@@ -183,6 +201,7 @@ export function MapView(props: Props) {
     const describePoint = (f: MapGeoJSONFeature): { title: string; lines: string[] } => {
       const p = f.properties as Record<string, string | number | undefined>;
       if (f.layer.id === 'app-ramps') return { title: 'Boat ramp', lines: [String(p.name ?? ''), String(p.water ?? '')] };
+      if (f.layer.id === 'app-mvum-open' || f.layer.id === 'app-mvum-closed') return describeRoute(f.properties as unknown as MvumProps);
       if (f.layer.id === 'app-cwd') {
         return {
           title: 'CWD detection',
@@ -225,7 +244,10 @@ export function MapView(props: Props) {
         const landFeats = points.length ? [] : map.queryRenderedFeatures(boxAround(e, 3), { layers: layersPresent(CLICK_LAYERS.lands) });
         const land = landFrom(landFeats);
         map.getCanvas().style.cursor = points.length || land ? 'pointer' : '';
-        if (points.length) {
+        // While a click popup is open, a hover tip would sit on top of it.
+        if (popup.isOpen()) {
+          tip.remove();
+        } else if (points.length) {
           const { title, lines } = describePoint(points[0]);
           tip.setLngLat(e.lngLat).setDOMContent(popupContent(title, lines.slice(0, 1))).addTo(map);
         } else if (land) {

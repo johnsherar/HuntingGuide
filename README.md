@@ -43,6 +43,7 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
 - **Sorting:** nearest, name or size. The list and the map stay in sync.
 - **Layers:**
   - Dove, duck, goose and sandhill crane zones; counties; Gould ecoregions; TPWD boat ramps; CWD detections.
+  - **Forest roads open to vehicles** in the national forests and grasslands, from the Forest Service Motor Vehicle Use Maps: roads for highway-legal vehicles, routes open to OHVs, and seasonal roads drawn dashed on the days they are closed. Click a road for its open dates, vehicles and surface. Roads not on these maps are closed to motor vehicles.
   - Live weather radar, the U.S. Drought Monitor, NLCD land cover and USGS hydrography.
   - Basemaps: map, streets, topo and satellite.
 - **Rules & access tab:**
@@ -112,6 +113,7 @@ npm run preview    # serve dist/ locally
 | [50 CFR 32.62](https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62), [USFS](https://www.fs.usda.gov/r08/texas/recreation/explore-forest/hunting-nfgt) and [NPS](https://www.nps.gov/) hunting pages | Rules for refuges, national forests and park units |
 | [USDA NASS Cropland Data Layer](https://www.nass.usda.gov/Research_and_Science/Cropland/SARS1a.php) 2025, through [CropScape](https://nassgeodata.gmu.edu/CropScape/) | Crop acres around each land |
 | [NOAA CO-OPS station lists](https://api.tidesandcurrents.noaa.gov/mdapi/prod/) | Tide stations within 10 miles of each land |
+| [USFS Motor Vehicle Use Maps](https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_MVUM_01/MapServer) | Forest roads and trails open to motor vehicles, with their seasons |
 | [Water Data for Texas](https://www.waterdatafortexas.org/reservoirs/statewide) | Reservoir level snapshot |
 | [U.S. Census TIGERweb](https://tigerweb.geo.census.gov/) | Texas outline |
 
@@ -176,7 +178,6 @@ This is not an official source. Boundaries can be approximate or out of date, an
 
 These would add the most for finding public hunting opportunities:
 
-- **Forest Service Motor Vehicle Use Maps:** which roads are open to vehicles in the national forests and grasslands.
 - **County burn bans** (Texas A&M Forest Service): for campfires at camp.
 - **Deer breeding dates by region** (TPWD rut studies): to time a trip.
 - **NWS river forecasts:** expected flood stages at the gauges already shown, for river-bottom access.
