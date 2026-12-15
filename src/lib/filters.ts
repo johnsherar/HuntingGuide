@@ -1,6 +1,6 @@
 /** Filtering, sorting, facet counts and URL-hash state for the land list. */
-import type { AccessType, Agency, Category, HuntStatus, LandFeature, Species } from '../types.ts';
-import { AGENCY_LABELS, CATEGORY_LABELS, SPECIES_LABELS } from '../types.ts';
+import type { AccessType, Agency, Category, HuntStatus, LandFeature, LandProps, Method, Species } from '../types.ts';
+import { AGENCY_LABELS, CATEGORY_LABELS, METHODS, SPECIES_LABELS } from '../types.ts';
 import { distanceToGeometry, type LngLat } from './geo.ts';
 
 export interface Filters {
@@ -8,6 +8,8 @@ export interface Filters {
   categories: Category[];
   access: AccessType[];
   species: Species[];
+  /** Legal methods; with species, the method must be legal for one of the chosen game. */
+  methods: Method[];
   statuses: HuntStatus[];
   agencies: Agency[];
   county: string;
@@ -31,6 +33,7 @@ export const DEFAULT_FILTERS: Filters = {
   categories: [],
   access: [],
   species: [],
+  methods: [],
   statuses: DEFAULT_STATUSES,
   agencies: [],
   county: '',
@@ -58,7 +61,7 @@ export interface Result {
   distance: number | null;
 }
 
-export type FacetKey = 'categories' | 'access' | 'species' | 'statuses' | 'agencies' | 'county' | 'ecoregion';
+export type FacetKey = 'categories' | 'access' | 'species' | 'methods' | 'statuses' | 'agencies' | 'county' | 'ecoregion';
 
 const norm = (s: string) =>
   s
@@ -88,13 +91,30 @@ function anyOf<T>(selected: T[], values: readonly T[]): boolean {
   return selected.length === 0 || values.some((v) => selected.includes(v));
 }
 
+/**
+ * Game groups on this land that can be hunted with one of the chosen methods
+ * (every listed game group when no method is chosen).
+ */
+export function gameFor(p: LandProps, methods: readonly Method[]): Species[] {
+  if (!methods.length) return p.species;
+  return (p.means ?? []).filter((e) => e.m.some((m) => methods.includes(m))).map((e) => e.sp);
+}
+
+/** Methods legal on this land for one of the chosen game groups (any game when none is chosen). */
+export function methodsFor(p: LandProps, species: readonly Species[]): Method[] {
+  const set = new Set<Method>();
+  for (const e of p.means ?? []) if (!species.length || species.includes(e.sp)) for (const m of e.m) set.add(m);
+  return METHODS.filter((m) => set.has(m));
+}
+
 /** True when the land passes every filter except `skip` (used for facet counts). */
 export function matches(item: IndexedLand, f: Filters, skip?: FacetKey): boolean {
   const p = item.f.properties;
   if (skip !== 'categories' && f.categories.length && !f.categories.includes(p.category)) return false;
   if (skip !== 'statuses' && !f.statuses.includes(p.status)) return false;
   if (skip !== 'access' && !anyOf(f.access, p.access)) return false;
-  if (skip !== 'species' && !anyOf(f.species, p.species)) return false;
+  if (skip !== 'species' && !anyOf(f.species, gameFor(p, skip === 'methods' ? [] : f.methods))) return false;
+  if (skip !== 'methods' && f.methods.length && !anyOf(f.methods, methodsFor(p, skip === 'species' ? [] : f.species))) return false;
   if (skip !== 'agencies' && !anyOf(f.agencies, p.agencies)) return false;
   if (skip !== 'county' && f.county && !p.counties.includes(f.county)) return false;
   if (skip !== 'ecoregion' && f.ecoregion && !(p.ecoregions ?? []).includes(f.ecoregion)) return false;
@@ -157,7 +177,9 @@ export function facetCounts(index: IndexedLand[], f: Filters, key: FacetKey, ori
           : key === 'access'
             ? p.access
             : key === 'species'
-              ? p.species
+              ? gameFor(p, f.methods)
+              : key === 'methods'
+                ? methodsFor(p, f.species)
               : key === 'agencies'
                 ? p.agencies
                 : key === 'county'
@@ -175,6 +197,7 @@ export function activeFilterCount(f: Filters): number {
   if (f.categories.length) n++;
   if (f.access.length) n++;
   if (f.species.length) n++;
+  if (f.methods.length) n++;
   if (f.agencies.length) n++;
   if (f.county) n++;
   if (f.ecoregion) n++;
@@ -223,6 +246,7 @@ export function parseHash(hash: string): UrlState {
       categories: pickList(params.get('cat'), CATEGORIES),
       access: pickList(params.get('acc'), ACCESS),
       species: pickList(params.get('sp'), SPECIES),
+      methods: pickList(params.get('me'), METHODS),
       statuses,
       agencies: pickList(params.get('ag'), AGENCIES),
       county: params.get('co') ?? '',
@@ -247,6 +271,7 @@ export function buildHash(s: UrlState): string {
   if (f.categories.length) p.set('cat', f.categories.join(','));
   if (f.access.length) p.set('acc', f.access.join(','));
   if (f.species.length) p.set('sp', f.species.join(','));
+  if (f.methods.length) p.set('me', f.methods.join(','));
   if (!sameSet(f.statuses, DEFAULT_STATUSES)) p.set('st', f.statuses.join(','));
   if (f.agencies.length) p.set('ag', f.agencies.join(','));
   if (f.county) p.set('co', f.county);

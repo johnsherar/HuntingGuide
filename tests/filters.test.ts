@@ -23,6 +23,11 @@ const lands = [
     counties: ['Burleson', 'Lee'],
     ecoregions: ['Post Oak Savannah'],
     species: ['deer', 'hog', 'waterfowl'],
+    means: [
+      { sp: 'deer', m: ['archery'], basis: 'area' },
+      { sp: 'hog', m: ['rifle', 'archery'], basis: 'drawn' },
+      { sp: 'waterfowl', m: ['shotgun', 'archery'], basis: 'state' },
+    ],
     acres: 3000,
     center: [-96.6, 30.3],
   }),
@@ -35,6 +40,10 @@ const lands = [
     counties: ['Bosque', 'Hill'],
     ecoregions: ['Cross Timbers and Prairies'],
     species: ['deer', 'dove'],
+    means: [
+      { sp: 'deer', m: ['rifle', 'shotgun', 'muzzleloader', 'archery'], basis: 'state' },
+      { sp: 'dove', m: ['shotgun', 'archery'], basis: 'state' },
+    ],
     acres: 15000,
     center: [-97.4, 31.9],
   }),
@@ -51,7 +60,7 @@ const lands = [
     center: [-94.5, 29.6],
   }),
   land({ id: 'nps-closed', name: 'Closed Park', category: 'nps', agencies: ['NPS'], access: [], status: 'closed', acres: 500, center: [-103.2, 29.3] }),
-  land({ id: 'tpwd-dove-1', name: 'Café Field Dove Lease', category: 'dove', counties: ['Lee'], species: ['dove'], acres: 120, center: [-96.9, 30.2] }),
+  land({ id: 'tpwd-dove-1', name: 'Café Field Dove Lease', category: 'dove', counties: ['Lee'], species: ['dove'], means: [{ sp: 'dove', m: ['shotgun'], basis: 'area' }], acres: 120, center: [-96.9, 30.2] }),
 ];
 const index = buildIndex(lands);
 const ids = (f: Partial<Filters>, origin: Origin | null = null, sort: Parameters<typeof applyFilters>[3] = 'default') =>
@@ -103,6 +112,30 @@ describe('applyFilters', () => {
     expect(ids({ radius: 50 }, origin)).toEqual(['tpwd-711', 'tpwd-dove-1']);
     // Without an origin the radius does nothing.
     expect(ids({ radius: 50 })).toHaveLength(4);
+  });
+});
+
+describe('method filter', () => {
+  it('finds land where some game may be taken with the method', () => {
+    expect(ids({ methods: ['rifle'] })).toEqual(['tpwd-711', 'corps-whitney']);
+    // Lands without a method table never match a method.
+    expect(ids({ methods: ['shotgun'] })).toEqual(['tpwd-711', 'corps-whitney', 'tpwd-dove-1']);
+  });
+
+  it('pairs the method with the chosen game', () => {
+    // Deer at Somerville are archery only; rifles there are for hogs.
+    expect(ids({ species: ['deer'], methods: ['rifle'] })).toEqual(['corps-whitney']);
+    expect(ids({ species: ['deer'], methods: ['archery'] })).toEqual(['tpwd-711', 'corps-whitney']);
+    expect(ids({ species: ['deer', 'hog'], methods: ['rifle'] })).toEqual(['tpwd-711', 'corps-whitney']);
+    expect(ids({ species: ['dove'], methods: ['archery'] })).toEqual(['corps-whitney']);
+  });
+
+  it('counts game for the chosen method and methods for the chosen game', () => {
+    const sp = facetCounts(index, { ...DEFAULT_FILTERS, methods: ['rifle'] }, 'species', null);
+    expect(Object.fromEntries(sp)).toEqual({ deer: 1, hog: 1 });
+    const me = facetCounts(index, { ...DEFAULT_FILTERS, species: ['deer'] }, 'methods', null);
+    expect(Object.fromEntries(me)).toEqual({ rifle: 1, shotgun: 1, muzzleloader: 1, archery: 2 });
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, methods: ['archery'] })).toBe(1);
   });
 });
 
@@ -162,6 +195,7 @@ describe('URL hash', () => {
         categories: ['wma', 'corps'],
         access: ['aph'],
         species: ['deer', 'hog'],
+        methods: ['archery', 'airgun'],
         statuses: ['open', 'closed'],
         agencies: ['USACE'],
         county: 'Lee',

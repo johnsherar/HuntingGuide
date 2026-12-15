@@ -26,6 +26,7 @@ import { loadMvum } from './sources/mvum.ts';
 import { loadTides } from './sources/tides.ts';
 import { loadTpwd } from './sources/tpwd.ts';
 import { CORPS_LAKES, loadCorps, SWF_GUIDE_URL } from './sources/usace.ts';
+import { landMeans } from './means.ts';
 import { log, uniq, writeJson } from './util.ts';
 
 const CATEGORY_ORDER: Category[] = ['wma', 'phl', 'state-park', 'dove', 'corps', 'forest', 'refuge', 'nps', 'blm', 'military'];
@@ -218,6 +219,13 @@ async function main() {
   const ecoIndex = new PolygonIndex(ecoregions.join, (p) => p.Name);
   assignRegions(lands, countyIndex, ecoIndex);
   sortLands(lands);
+
+  log('Working out legal methods');
+  for (const l of lands) {
+    const areas = (l.properties.drawn ?? []).map((c) => drawn?.file.areas[c]).filter((a) => a !== undefined);
+    const means = landMeans(l.properties, areas);
+    if (means.length) l.properties.means = means;
+  }
   lands.forEach(stripEmpty);
 
   const landCollection: LandCollection = { type: 'FeatureCollection', features: lands };

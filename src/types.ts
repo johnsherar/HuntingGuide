@@ -52,6 +52,20 @@ export type Species =
   | 'alligator'
   | 'predator'; // coyote, raccoon, bobcat, nutria and other furbearers
 
+/** Legal hunting methods used for filtering. Crossbows count as archery; handguns follow rifles. */
+export type Method = 'rifle' | 'shotgun' | 'muzzleloader' | 'archery' | 'airgun';
+
+/** Which methods may be used for one game group on one land, and where that comes from. */
+export interface MeansEntry {
+  sp: Species;
+  m: Method[];
+  /**
+   * area: the area's own rules restrict or confirm it; drawn: from TPWD drawn-hunt listings;
+   * state: Texas statewide means and methods, because the area lists no rule of its own.
+   */
+  basis: 'area' | 'drawn' | 'state';
+}
+
 /** Agencies that own and/or administer hunting on a property. */
 export type Agency =
   | 'TPWD'
@@ -127,6 +141,8 @@ export interface LandProps {
   locationWithheld?: boolean;
   /** TPWD drawn-hunt area codes for this land (details in drawn-hunts.json). */
   drawn?: string[];
+  /** Legal methods by game group (built from drawn hunts, area rules and state law). */
+  means?: MeansEntry[];
 }
 
 export type LandGeometry = Polygon | MultiPolygon | Point;
@@ -335,6 +351,16 @@ export const SPECIES_LABELS: Record<Species, string> = {
   exotic: 'Exotics & aoudad',
   alligator: 'Alligator',
   predator: 'Predators & furbearers',
+};
+
+export const METHODS: Method[] = ['rifle', 'shotgun', 'muzzleloader', 'archery', 'airgun'];
+
+export const METHOD_LABELS: Record<Method, string> = {
+  rifle: 'Rifle',
+  shotgun: 'Shotgun',
+  muzzleloader: 'Muzzleloader',
+  archery: 'Archery',
+  airgun: 'Air gun',
 };
 
 export const ACCESS_LABELS: Record<AccessType, string> = {

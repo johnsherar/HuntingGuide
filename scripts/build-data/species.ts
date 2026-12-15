@@ -12,7 +12,7 @@ export const SPECIES_PATTERNS: [Species, RegExp][] = [
   ['migratory', /\b(woodcock|snipe|rails?|gallinules?|cranes?|moorhens?)\b/i],
   ['javelina', /\bjavelinas?\b/i],
   ['pronghorn', /\bpronghorns?\b/i],
-  ['exotic', /\b(exotics?|aoudad|nilgai|axis|blackbuck|sika|fallow|oryx|barbary)\b/i],
+  ['exotic', /\b(exotics?|aoudad|nilgai|axis|blackbuck|sika|fallow|oryx|gemsbok|barbary)\b/i],
   ['alligator', /\balligators?\b/i],
   ['predator', /\b(coyotes?|raccoons?|bobcats?|fox(es)?|furbearers?|nutria|beavers?|opossums?|predators?)\b/i],
 ];

@@ -17,7 +17,7 @@ import {
   type Origin,
 } from '../lib/filters.ts';
 import { fmt0 } from '../lib/format.ts';
-import { AGENCY_LABELS, SPECIES_LABELS, STATUS_LABELS } from '../types.ts';
+import { AGENCY_LABELS, METHOD_LABELS, METHODS, SPECIES_LABELS, STATUS_LABELS } from '../types.ts';
 
 interface Props {
   filters: Filters;
@@ -255,7 +255,7 @@ function LocationSearch({ origin, onOrigin }: { origin: Origin | null; onOrigin:
 export function FilterPanel({ filters, onChange, index, origin, onOrigin, counties, ecoregions }: Props) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
   const counts = useMemo(() => {
-    const keys: FacetKey[] = ['categories', 'species', 'access', 'statuses', 'agencies'];
+    const keys: FacetKey[] = ['categories', 'species', 'methods', 'access', 'statuses', 'agencies'];
     return Object.fromEntries(keys.map((k) => [k, facetCounts(index, filters, k, origin)])) as Record<FacetKey, Map<string, number>>;
   }, [index, filters, origin]);
   const active = activeFilterCount(filters);
@@ -307,6 +307,20 @@ export function FilterPanel({ filters, onChange, index, origin, onOrigin, counti
         names={SPECIES_LABELS}
         onToggle={(v) => set({ species: toggle(filters.species, v) })}
       />
+      <Chips
+        label="Method"
+        options={METHODS}
+        selected={filters.methods}
+        counts={counts.methods}
+        names={METHOD_LABELS}
+        onToggle={(v) => set({ methods: toggle(filters.methods, v) })}
+      />
+      {filters.methods.length > 0 && (
+        <p className="filter-hint">
+          {filters.species.length ? 'Areas where the chosen game may be taken with the chosen method.' : 'Areas where some game may be taken with the chosen method.'}{' '}
+          Where an area lists no rule, Texas law is assumed; check the area rules before you go.
+        </p>
+      )}
       <Chips
         label="Permit"
         options={ACCESS}

@@ -38,6 +38,7 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
 - **Filters:**
   - Search by name, county, unit number or agency.
   - Land type, game (deer, turkey, hog, dove, waterfowl, quail, small game, migratory birds, javelina, exotics, alligator, predators), permit type, status, agency, county, ecoregion and minimum size.
+  - Method: rifle, shotgun, muzzleloader, archery (crossbows included) or air gun. With game chosen too, a place matches only where that game may be taken with that method, so "deer + archery" finds archery deer hunting, not a place where bows are for hogs and rifles for deer.
   - Distance from a town, coordinates or your location, with a radius.
   - Every filter chip shows how many places it would match.
 - **Sorting:** nearest, name or size. The list and the map stay in sync.
@@ -49,7 +50,7 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
 - **Rules & access tab:**
   - What you need (APH, on-site registration, agency permits, drawings).
   - Legal game and season lines from the TPWD map booklet or the managing agency's guide.
-  - Weapon restrictions and notes.
+  - Weapons and methods: a table of the methods for each game, and whether each row comes from the area's rules, its TPWD drawn hunts, or Texas statewide law (where the area lists no rule), followed by the area's own weapon text.
   - Official links.
   - Other public land within 30 miles.
 - **Drawn hunts tab** (on the 131 places with TPWD drawn hunts):
@@ -151,6 +152,8 @@ Some parts change every season and need a yearly update:
 - the USACE guide URL and the hand-transcribed lake rules in `scripts/build-data/sources/usace.ts`;
 - the refuge, forest and park entries in `scripts/build-data/sources/federal.ts`.
 
+Legal methods by game are worked out in `scripts/build-data/means.ts`. It reads each drawn hunt's "means allowed", and the area's weapons line, notes and legal-game labels with patterns written for the wording TPWD, the Corps and the federal agencies use. Where an area names no rule, it uses Texas statewide means and methods (migratory birds: shotgun or archery; game animals and upland birds: any legal firearm or archery; air guns for small game, hogs and predators), and marks the row "Texas law". Alligators are left out because their legal means are special. When new booklet wording appears, add a case to `tests/scripts/means.test.ts`.
+
 `npm test` includes checks on the committed data: unique ids, known codes, boundaries inside Texas, label points inside their land, and counts that match `meta.json`. These checks catch most pipeline mistakes before they reach the map.
 
 ## Project layout
@@ -168,6 +171,7 @@ tests/               unit tests; tests/scripts covers the pipeline and the data
 
 This is not an official source. Boundaries can be approximate or out of date, and permits, seasons and closures change during the year.
 
+- Methods are read from the published rules by pattern and can miss a rule; rows marked "Texas law" have no area rule on file.
 - Corps of Engineers outlines show the whole project, including the lake, parks and other areas closed to hunting.
 - Gray "not verified" land is public, but whether hunting is allowed there has not been confirmed.
 - Always check the managing agency's current map and rules, and the TPWD Outdoor Annual for your county.

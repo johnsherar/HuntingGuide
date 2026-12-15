@@ -47,6 +47,11 @@ export function About({ open, onClose, meta }: Props) {
           </li>
           <li>Zoom in on a TPWD unit to see no-hunt zones, private in-holdings, parking, campsites, roads and registration stations.</li>
           <li>Select a place for its rules, seasons and contacts, a 7-day forecast with hunt-window conditions, the last 30 days of weather, shooting hours, solunar times, water levels, drought, wildlife sightings and nearby CWD detections.</li>
+          <li>
+            The <strong>Method</strong> filter works with <strong>Game</strong>: choose deer and archery to see places where deer may be
+            taken with a bow. Methods come from each area’s rules and drawn hunts; where an area lists no rule, Texas law is assumed and
+            the place’s Weapons and methods table says so.
+          </li>
           <li>The address bar keeps your filters and the selected place, so you can bookmark or share a view.</li>
         </ul>
         <h3>Before you go</h3>

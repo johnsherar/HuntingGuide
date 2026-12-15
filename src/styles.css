@@ -708,6 +708,41 @@ select {
   font-size: 13px;
   color: var(--ink);
 }
+.means-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.means-table th,
+.means-table td {
+  padding: 5px 8px 5px 0;
+  border-top: 1px solid var(--grid);
+  text-align: left;
+  vertical-align: top;
+}
+.means-table thead th {
+  border-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.means-table tbody th {
+  font-weight: 600;
+}
+.means-table td:last-child {
+  padding-right: 0;
+  white-space: nowrap;
+}
+.small-note {
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.filter-hint {
+  margin: -2px 0 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
 .notes {
   margin: 0 0 8px;
   padding-left: 18px;

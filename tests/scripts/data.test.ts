@@ -8,6 +8,7 @@ import { containsPoint } from '../../src/lib/geo.ts';
 import {
   AGENCY_LABELS,
   CATEGORY_LABELS,
+  METHODS,
   SPECIES_LABELS,
   type CropsFile,
   type DataMeta,
@@ -67,6 +68,30 @@ describe('lands.geojson', () => {
         expect(containsPoint(f.geometry, p.center), `${p.id} center outside its polygon`).toBe(true);
       }
     }
+  });
+
+  it('has a method table for open land with game and none for closed land', () => {
+    let open = 0;
+    let withMeans = 0;
+    for (const f of lands.features) {
+      const p = f.properties;
+      if (p.status === 'closed') expect(p.means, p.id).toBeUndefined();
+      for (const e of p.means ?? []) {
+        expect(SPECIES_LABELS[e.sp], p.id).toBeDefined();
+        expect(e.m.length, p.id).toBeGreaterThan(0);
+        for (const m of e.m) expect(METHODS, p.id).toContain(m);
+        expect(['area', 'drawn', 'state'], p.id).toContain(e.basis);
+      }
+      if (p.status === 'open' && p.species.length) {
+        open++;
+        if (p.means?.length) withMeans++;
+      }
+    }
+    expect(withMeans).toBe(open);
+    // Rifles are never listed for doves, ducks or other migratory birds.
+    const birds = lands.features.flatMap((f) => f.properties.means ?? []).filter((e) => ['dove', 'waterfowl', 'migratory'].includes(e.sp));
+    expect(birds.length).toBeGreaterThan(100);
+    expect(birds.some((e) => e.m.includes('rifle'))).toBe(false);
   });
 
   it('matches the counts in meta.json', () => {

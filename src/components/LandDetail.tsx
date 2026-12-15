@@ -3,7 +3,7 @@ import { MAP_CLASS_LABELS, mapClass } from '../lib/colors.ts';
 import { fmtAcres, fmtMiles } from '../lib/format.ts';
 import { formatCoord } from '../lib/geo.ts';
 import type { LandFeature } from '../types.ts';
-import { ACCESS_LABELS, AGENCY_LABELS, CATEGORY_SINGULAR, SPECIES_LABELS } from '../types.ts';
+import { ACCESS_LABELS, AGENCY_LABELS, CATEGORY_SINGULAR, METHOD_LABELS, SPECIES_LABELS, type MeansEntry } from '../types.ts';
 import { ConditionsPanel } from './ConditionsPanel.tsx';
 import { DrawnHuntsPanel } from './DrawnHuntsPanel.tsx';
 import { WeatherPanel } from './WeatherPanel.tsx';
@@ -37,6 +37,43 @@ interface Props {
 export function ClassSwatch({ land }: { land: LandFeature }) {
   const cls = mapClass(land.properties);
   return <span className={`swatch cls-${cls}`} aria-hidden="true" />;
+}
+
+const BASIS_LABELS: Record<MeansEntry['basis'], string> = {
+  area: 'Area rules',
+  drawn: 'Drawn hunts',
+  state: 'Texas law',
+};
+
+function MeansTable({ means }: { means: MeansEntry[] }) {
+  const assumed = means.some((e) => e.basis === 'state');
+  return (
+    <>
+      <table className="means-table">
+        <thead>
+          <tr>
+            <th scope="col">Game</th>
+            <th scope="col">Methods</th>
+            <th scope="col">From</th>
+          </tr>
+        </thead>
+        <tbody>
+          {means.map((e) => (
+            <tr key={e.sp}>
+              <th scope="row">{SPECIES_LABELS[e.sp]}</th>
+              <td>{e.m.map((m) => METHOD_LABELS[m]).join(', ')}</td>
+              <td className="muted">{BASIS_LABELS[e.basis]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small-note">
+        Read from the area rules and drawn-hunt listings.{' '}
+        {assumed && 'Rows marked “Texas law” have no area rule on file, so statewide means and methods are shown. '}
+        The area’s own rules and seasons always apply.
+      </p>
+    </>
+  );
 }
 
 function Overview({ land, nearby, distance, originLabel, onSelect }: Pick<Props, 'land' | 'nearby' | 'distance' | 'originLabel' | 'onSelect'>) {
@@ -103,10 +140,11 @@ function Overview({ land, nearby, distance, originLabel, onSelect }: Pick<Props,
         </section>
       )}
 
-      {p.weapons && (
+      {(p.weapons || (p.means && p.means.length > 0)) && (
         <section className="panel-section">
           <h3>Weapons and methods</h3>
-          <p>{p.weapons}</p>
+          {p.means && p.means.length > 0 && <MeansTable means={p.means} />}
+          {p.weapons && <p>{p.weapons}</p>}
         </section>
       )}
 
