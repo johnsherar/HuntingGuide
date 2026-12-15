@@ -448,7 +448,7 @@ function EbirdKeyForm({ onSave }: { onSave: (key: string) => void }) {
   return (
     <form className="key-form" onSubmit={submit}>
       <p className="section-note">
-        eBird shows which ducks, geese, doves and cranes birders have reported near here in the past month. Its API needs a free personal key:{' '}
+        eBird’s API needs a free personal key:{' '}
         <a href={EBIRD_KEYGEN} target="_blank" rel="noopener noreferrer">
           request one from eBird
         </a>{' '}
