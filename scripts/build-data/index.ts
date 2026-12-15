@@ -23,6 +23,7 @@ import {
   loadZones,
 } from './sources/overlays.ts';
 import { loadMvum } from './sources/mvum.ts';
+import { loadPressure, VISITS_REPORT } from './sources/pressure.ts';
 import { loadTides } from './sources/tides.ts';
 import { loadTpwd } from './sources/tpwd.ts';
 import { CORPS_LAKES, loadCorps, SWF_GUIDE_URL } from './sources/usace.ts';
@@ -226,6 +227,7 @@ async function main() {
     const means = landMeans(l.properties, areas);
     if (means.length) l.properties.means = means;
   }
+  const pressureCount = await safe('Hunting pressure', () => loadPressure(lands, drawn?.file ?? null), 0);
   lands.forEach(stripEmpty);
 
   const landCollection: LandCollection = { type: 'FeatureCollection', features: lands };
@@ -263,6 +265,7 @@ async function main() {
     counts.drawnAreas = drawn.counts.areas;
     counts.drawnHunts = drawn.counts.hunts;
   }
+  if (pressureCount) counts.pressure = pressureCount;
   for (const l of lands) {
     counts[`category:${l.properties.category}`] = (counts[`category:${l.properties.category}`] ?? 0) + 1;
     counts[`status:${l.properties.status}`] = (counts[`status:${l.properties.status}`] ?? 0) + 1;
@@ -288,6 +291,8 @@ async function main() {
       { name: `USDA NASS Cropland Data Layer ${CDL_YEAR} (CropScape), crops in a box reaching 2 miles past each land`, url: 'https://nassgeodata.gmu.edu/CropScape/', retrieved },
       { name: 'NOAA CO-OPS tide stations within 10 miles of each land (predictions and water levels load live)', url: 'https://tidesandcurrents.noaa.gov/', retrieved },
       { name: 'Water Data for Texas (TWDB) reservoir levels', url: 'https://www.waterdatafortexas.org/reservoirs/statewide', retrieved, notes: 'Snapshot at build time.' },
+      { name: `${VISITS_REPORT.name}: hunting visits by federal unit`, url: VISITS_REPORT.url, retrieved, notes: 'Transcribed by hand; the Corps reports no hunting counts for Texas lakes.' },
+      { name: 'U.S. Census 2020 population-weighted tract centers (Texas and neighboring states)', url: 'https://www.census.gov/geographies/reference-files/time-series/geo/centers-population.html', retrieved },
       { name: 'U.S. Census TIGERweb (Texas outline)', url: 'https://tigerweb.geo.census.gov/', retrieved },
       { name: 'iNaturalist taxa', url: 'https://www.inaturalist.org/', retrieved },
     ],

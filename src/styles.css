@@ -734,6 +734,26 @@ select {
   padding-right: 0;
   white-space: nowrap;
 }
+.pressure-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.meter {
+  display: inline-flex;
+  gap: 2px;
+}
+.meter span {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+.meter span.on {
+  background: var(--ink);
+}
 .small-note {
   margin: 0 0 8px;
   font-size: 12px;

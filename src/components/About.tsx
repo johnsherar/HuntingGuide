@@ -52,6 +52,11 @@ export function About({ open, onClose, meta }: Props) {
             taken with a bow. Methods come from each area’s rules and drawn hunts; where an area lists no rule, Texas law is assumed and
             the place’s Weapons and methods table says so.
           </li>
+          <li>
+            <strong>Hunting pressure</strong> estimates how crowded a place gets: people living within 60 miles per acre of public hunting
+            land nearby, hunting visits reported by federal agencies, and last season’s drawn hunters. Sort by “Least pressure” to find the
+            quietest places.
+          </li>
           <li>The address bar keeps your filters and the selected place, so you can bookmark or share a view.</li>
         </ul>
         <h3>Before you go</h3>

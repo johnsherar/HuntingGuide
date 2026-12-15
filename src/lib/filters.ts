@@ -42,7 +42,7 @@ export const DEFAULT_FILTERS: Filters = {
   radius: 0,
 };
 
-export type SortKey = 'default' | 'distance' | 'name' | 'acres';
+export type SortKey = 'default' | 'distance' | 'name' | 'acres' | 'pressure';
 
 export interface Origin {
   lngLat: LngLat;
@@ -156,6 +156,11 @@ export function applyFilters(index: IndexedLand[], f: Filters, origin: Origin | 
   if (key === 'distance' && origin) out.sort((a, b) => a.distance! - b.distance!);
   else if (key === 'name') out.sort((a, b) => a.land.properties.name.localeCompare(b.land.properties.name));
   else if (key === 'acres') out.sort((a, b) => (b.land.properties.acres ?? 0) - (a.land.properties.acres ?? 0));
+  else if (key === 'pressure') {
+    // Fewest people per nearby public acre first; places without the measure (drawn-only, closed) last.
+    const v = (r: Result) => r.land.properties.pressure?.demand?.perAcre ?? Infinity;
+    out.sort((a, b) => v(a) - v(b));
+  }
   return out;
 }
 
@@ -254,7 +259,7 @@ export function parseHash(hash: string): UrlState {
       minAcres: num('min'),
       radius: num('r'),
     },
-    sort: sort === 'distance' || sort === 'name' || sort === 'acres' ? sort : 'default',
+    sort: sort === 'distance' || sort === 'name' || sort === 'acres' || sort === 'pressure' ? sort : 'default',
     land: params.get('land'),
     tab: params.get('tab'),
     basemap: params.get('map'),

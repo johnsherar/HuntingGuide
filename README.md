@@ -41,7 +41,7 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
   - Method: rifle, shotgun, muzzleloader, archery (crossbows included) or air gun. With game chosen too, a place matches only where that game may be taken with that method, so "deer + archery" finds archery deer hunting, not a place where bows are for hogs and rifles for deer.
   - Distance from a town, coordinates or your location, with a radius.
   - Every filter chip shows how many places it would match.
-- **Sorting:** nearest, name or size. The list and the map stay in sync.
+- **Sorting:** nearest, name, size or least pressure (fewest nearby people per public acre). The list and the map stay in sync.
 - **Layers:**
   - Dove, duck, goose and sandhill crane zones; counties; Gould ecoregions; TPWD boat ramps; CWD detections.
   - **Forest roads open to vehicles** in the national forests and grasslands, from the Forest Service Motor Vehicle Use Maps: roads for highway-legal vehicles, routes open to OHVs, and seasonal roads drawn dashed on the days they are closed. Click a road for its open dates, vehicles and surface. Roads not on these maps are closed to motor vehicles.
@@ -50,6 +50,7 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
 - **Rules & access tab:**
   - What you need (APH, on-site registration, agency permits, drawings).
   - Legal game and season lines from the TPWD map booklet or the managing agency's guide.
+  - Hunting pressure: how crowded a place is likely to be, from up to three measures. **Local demand** (every place open without a draw): people living within 60 miles per acre of public hunting land open without a draw in that radius, with its rank among all places as a five-step level. **Reported hunting visits** (refuges, NPS units, and the national forests and grasslands as one figure), from the FY 2024 interagency visitation report. **Drawn hunts**: last season's hunters per hunt period, and acres per hunter.
   - Weapons and methods: a table of the methods for each game, and whether each row comes from the area's rules, its TPWD drawn hunts, or Texas statewide law (where the area lists no rule), followed by the area's own weapon text.
   - Official links.
   - Other public land within 30 miles.
@@ -152,6 +153,8 @@ Some parts change every season and need a yearly update:
 - the USACE guide URL and the hand-transcribed lake rules in `scripts/build-data/sources/usace.ts`;
 - the refuge, forest and park entries in `scripts/build-data/sources/federal.ts`.
 
+Hunting pressure is worked out in `scripts/build-data/sources/pressure.ts` from the 2020 census population-weighted tract centers (Texas, Oklahoma, Louisiana, New Mexico and Arkansas) and the hunting visits in Table B of the [FY 2024 Interagency Recreation Visitation Data Report](https://ridb.recreation.gov/downloads/FY2024%20Interagency%20Recreation%20Visitation%20Data%20Report.pdf), transcribed by hand. Update `HUNTING_VISITS` when a newer report comes out.
+
 Legal methods by game are worked out in `scripts/build-data/means.ts`. It reads each drawn hunt's "means allowed", and the area's weapons line, notes and legal-game labels with patterns written for the wording TPWD, the Corps and the federal agencies use. Where an area names no rule, it uses Texas statewide means and methods (migratory birds: shotgun or archery; game animals and upland birds: any legal firearm or archery; air guns for small game, hogs and predators), and marks the row "Texas law". Alligators are left out because their legal means are special. When new booklet wording appears, add a case to `tests/scripts/means.test.ts`.
 
 `npm test` includes checks on the committed data: unique ids, known codes, boundaries inside Texas, label points inside their land, and counts that match `meta.json`. These checks catch most pipeline mistakes before they reach the map.
@@ -171,6 +174,7 @@ tests/               unit tests; tests/scripts covers the pipeline and the data
 
 This is not an official source. Boundaries can be approximate or out of date, and permits, seasons and closures change during the year.
 
+- Hunting pressure is an estimate. Local demand counts residents, not hunters, uses straight-line distance, and counts whole outlines (Lake Texoma's includes the lake). No agency publishes visit counts for Corps lakes or most TPWD units.
 - Methods are read from the published rules by pattern and can miss a rule; rows marked "Texas law" have no area rule on file.
 - Corps of Engineers outlines show the whole project, including the lake, parks and other areas closed to hunting.
 - Gray "not verified" land is public, but whether hunting is allowed there has not been confirmed.

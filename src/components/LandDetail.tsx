@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { MAP_CLASS_LABELS, mapClass } from '../lib/colors.ts';
-import { fmtAcres, fmtMiles } from '../lib/format.ts';
+import { fmt0, fmtAcres, fmtMiles } from '../lib/format.ts';
+import { DEMAND_LEVELS, demandStep, per1000 } from '../lib/pressure.ts';
 import { formatCoord } from '../lib/geo.ts';
 import type { LandFeature } from '../types.ts';
-import { ACCESS_LABELS, AGENCY_LABELS, CATEGORY_SINGULAR, METHOD_LABELS, SPECIES_LABELS, type MeansEntry } from '../types.ts';
+import { ACCESS_LABELS, AGENCY_LABELS, CATEGORY_SINGULAR, METHOD_LABELS, SPECIES_LABELS, type LandProps, type MeansEntry } from '../types.ts';
 import { ConditionsPanel } from './ConditionsPanel.tsx';
 import { DrawnHuntsPanel } from './DrawnHuntsPanel.tsx';
 import { WeatherPanel } from './WeatherPanel.tsx';
@@ -73,6 +74,71 @@ function MeansTable({ means }: { means: MeansEntry[] }) {
         The area’s own rules and seasons always apply.
       </p>
     </>
+  );
+}
+
+/** Rounded for prose: 2,693,000 → "2.7 million", 51,900 → "51,900". */
+function roughly(n: number): string {
+  return n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} million` : fmt0(n);
+}
+
+function PressureSection({ p }: { p: LandProps }) {
+  const pr = p.pressure;
+  const drawOnly = p.status === 'limited' && (p.drawn?.length ?? 0) > 0;
+  if (!pr && !drawOnly) return null;
+  const d = pr?.demand;
+  const v = pr?.visits;
+  const dr = pr?.drawn;
+  const step = d ? demandStep(d.rank) : 0;
+  return (
+    <section className="panel-section">
+      <h3>Hunting pressure</h3>
+      {d && (
+        <>
+          <div className="pressure-level">
+            <span className="meter" role="img" aria-label={`Level ${step} of 5`}>
+              {[1, 2, 3, 4, 5].map((i) => (
+                <span key={i} className={i <= step ? 'on' : ''} />
+              ))}
+            </span>
+            <strong>{DEMAND_LEVELS[step - 1]} local demand</strong>
+          </div>
+          <p>
+            About {roughly(d.people)} people live within 60 miles, and there are about {fmt0(d.acres)} acres of public hunting land open
+            without a draw in that radius: {d.perAcre < 1 ? 'less than 1 person' : `${fmt0(Math.round(d.perAcre))} people`} per acre.{' '}
+            {d.rank >= 50
+              ? `More people per acre than ${d.rank}% of the places on this map.`
+              : `Fewer people per acre than ${100 - d.rank}% of the places on this map.`}
+          </p>
+        </>
+      )}
+      {drawOnly && !d && <p>Hunting here is by drawn hunt only, so TPWD sets the number of hunters.</p>}
+      {v && v.scope === 'unit' && (
+        <p>
+          <strong>Reported:</strong> {fmt0(v.count)} hunting visits in {v.year} on {fmt0(v.acres)} acres, about {fmt0(per1000(v.count, v.acres))} per
+          1,000 acres a year.
+        </p>
+      )}
+      {v && v.scope === 'usfs-texas' && (
+        <p>
+          <strong>Reported:</strong> {fmt0(v.count)} hunting visits in {v.year} across all the National Forests & Grasslands in Texas
+          ({fmt0(v.acres)} acres), about {fmt0(per1000(v.count, v.acres))} per 1,000 acres a year. The Forest Service does not split this by
+          forest.
+        </p>
+      )}
+      {dr && (
+        <p>
+          <strong>Drawn hunts, {dr.season}:</strong> {fmt0(dr.hunters)} hunters over {fmt0(dr.hunts)} hunt {dr.hunts === 1 ? 'period' : 'periods'}, about{' '}
+          {fmt0(Math.max(1, Math.round(dr.hunters / dr.hunts)))} per hunt
+          {dr.acres ? `, or one hunter per ${fmt0(Math.round(dr.acres / Math.max(1, dr.hunters / dr.hunts) / 10) * 10)} acres during a hunt` : ''}.
+        </p>
+      )}
+      <p className="muted small-note">
+        Local demand counts residents (2020 census), not hunters, and uses straight-line distance. Reported visits are agency estimates
+        from the {v?.year ?? 'FY 2024'} interagency visitation report; Corps lakes and most TPWD units have none. Opening weekends and
+        holidays are the busiest days almost everywhere.
+      </p>
+    </section>
   );
 }
 
@@ -147,6 +213,8 @@ function Overview({ land, nearby, distance, originLabel, onSelect }: Pick<Props,
           {p.weapons && <p>{p.weapons}</p>}
         </section>
       )}
+
+      <PressureSection p={p} />
 
       {p.notes && p.notes.length > 0 && (
         <section className="panel-section">

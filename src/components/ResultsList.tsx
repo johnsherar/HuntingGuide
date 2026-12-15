@@ -1,5 +1,6 @@
 import { MAP_CLASS_SHORT, mapClass } from '../lib/colors.ts';
 import type { Result, SortKey } from '../lib/filters.ts';
+import { demandLabel } from '../lib/pressure.ts';
 import { fmtAcres, fmtMiles } from '../lib/format.ts';
 import { SPECIES_LABELS, type LandFeature } from '../types.ts';
 import { ClassSwatch } from './LandDetail.tsx';
@@ -55,6 +56,7 @@ export function ResultsList({ results, total, selectedId, sort, hasOrigin, onSor
             <option value="default">{hasOrigin ? 'Nearest' : 'Type'}</option>
             <option value="name">Name</option>
             <option value="acres">Largest</option>
+            <option value="pressure">Least pressure</option>
           </select>
         </label>
         <button type="button" className="link-button" onClick={onZoomAll} disabled={!results.length}>
@@ -89,7 +91,7 @@ export function ResultsList({ results, total, selectedId, sort, hasOrigin, onSor
                     </span>
                     <span className="result-meta">
                       <span className="result-class">{MAP_CLASS_SHORT[cls]}</span>
-                      {speciesLine(land) && <> · {speciesLine(land)}</>}
+                      {sort === 'pressure' && demandLabel(p) ? <> · {demandLabel(p)}</> : speciesLine(land) && <> · {speciesLine(land)}</>}
                     </span>
                   </span>
                   {distance != null && <span className="result-distance">{distance === 0 ? 'Here' : fmtMiles(distance)}</span>}

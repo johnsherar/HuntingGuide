@@ -452,6 +452,7 @@ function corpsFeature(lake: CorpsLake, geom: Polygonal | Point, approximate = fa
       weapons: lake.weapons,
       notes,
       acres: geom.type === 'Point' ? lake.huntAcres : Math.round(acresOf(geom)),
+      huntAcres: geom.type === 'Point' ? undefined : lake.huntAcres,
       counties: [],
       center: labelPoint(geom),
       bbox: bboxOf(geom),

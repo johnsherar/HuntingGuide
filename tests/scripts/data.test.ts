@@ -94,6 +94,28 @@ describe('lands.geojson', () => {
     expect(birds.some((e) => e.m.includes('rifle'))).toBe(false);
   });
 
+  it('has local demand for walk-in places and no pressure on closed land', () => {
+    let open = 0;
+    let withDemand = 0;
+    for (const f of lands.features) {
+      const p = f.properties;
+      const d = p.pressure?.demand;
+      if (p.status === 'closed') expect(p.pressure, p.id).toBeUndefined();
+      if (p.status === 'open') {
+        open++;
+        if (d) withDemand++;
+      }
+      if (d) {
+        expect(d.rank, p.id).toBeGreaterThanOrEqual(0);
+        expect(d.rank, p.id).toBeLessThanOrEqual(100);
+        expect(d.acres, p.id).toBeGreaterThan(0);
+      }
+    }
+    expect(withDemand / open).toBeGreaterThan(0.95);
+    // Every federal unit with a reported count has it.
+    expect(lands.features.filter((f) => f.properties.pressure?.visits?.scope === 'unit').length).toBeGreaterThanOrEqual(19);
+  });
+
   it('matches the counts in meta.json', () => {
     const sum = (prefix: string) =>
       Object.entries(meta.counts)

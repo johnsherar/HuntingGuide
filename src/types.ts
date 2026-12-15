@@ -143,6 +143,43 @@ export interface LandProps {
   drawn?: string[];
   /** Legal methods by game group (built from drawn hunts, area rules and state law). */
   means?: MeansEntry[];
+  /** Acres open to hunting, when the boundary also takes in water or closed areas (Corps lakes). */
+  huntAcres?: number;
+  /** How crowded the place is likely to be (see scripts/build-data/sources/pressure.ts). */
+  pressure?: Pressure;
+}
+
+/** Hunting-pressure measures for one land; each is present only where its data exists. */
+export interface Pressure {
+  /** Hunting visits reported by the managing agency for one fiscal year. */
+  visits?: {
+    count: number;
+    /** Acres the count covers. */
+    acres: number;
+    year: string;
+    /** unit: this place alone; usfs-texas: all national forests and grasslands in Texas together. */
+    scope: 'unit' | 'usfs-texas';
+  };
+  /** TPWD drawn hunts in the latest season with results. */
+  drawn?: {
+    season: string;
+    hunters: number;
+    /** Hunt periods held. */
+    hunts: number;
+    /** Land acres, when the hunters were all on this land. */
+    acres?: number;
+  };
+  /** Local demand for land open without a draw. */
+  demand?: {
+    /** People living within 60 miles (2020 census). */
+    people: number;
+    /** Acres of public hunting land open without a draw within 60 miles, this place included. */
+    acres: number;
+    /** people / acres */
+    perAcre: number;
+    /** Percentile among the places on the map (100 = most people per acre). */
+    rank: number;
+  };
 }
 
 export type LandGeometry = Polygon | MultiPolygon | Point;
