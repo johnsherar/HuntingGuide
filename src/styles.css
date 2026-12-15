@@ -257,6 +257,7 @@ select {
   text-decoration: none;
 }
 input[type='search'],
+input[type='password'],
 select {
   height: 36px;
   border: 1px solid var(--border-strong);
@@ -832,6 +833,9 @@ select {
   overflow: auto;
   margin-bottom: 10px;
 }
+.table-scroll.tall {
+  max-height: 560px;
+}
 .table-scroll .data-table {
   margin-bottom: 0;
 }
@@ -1025,6 +1029,75 @@ select {
   margin-top: 10px;
 }
 
+/* ---------------------------------------------------------------- tides */
+.tide-station {
+  display: flex;
+  margin-bottom: 10px;
+}
+.tide-station select {
+  flex: 1;
+  min-width: 0;
+}
+.chart-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -18px;
+}
+.tide-table tr.is-past td {
+  color: var(--ink-2);
+}
+.tide-table tbody th {
+  width: 30%;
+}
+
+/* ---------------------------------------------------------------- eBird */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.key-form {
+  margin-bottom: 4px;
+}
+.key-row {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.key-row input {
+  flex: 1;
+  height: 32px;
+  font-size: 13px;
+}
+.key-row input[aria-invalid='true'] {
+  border-color: var(--critical);
+}
+.bird-table .group-row th {
+  padding-top: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+}
+.bird-table tbody:first-of-type .group-row th {
+  border-top: 0;
+}
+.bird-table td:last-child {
+  white-space: nowrap;
+}
+.bird-warning {
+  margin-bottom: 10px;
+}
+.bird-warning .section-note {
+  margin-top: 4px;
+}
+
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -1166,6 +1239,12 @@ select {
 .chart-end-label {
   fill: var(--ink-2);
   font-size: 11px;
+}
+.chart-end-label.halo {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .chart-crosshair line {
   stroke: var(--ink-2);

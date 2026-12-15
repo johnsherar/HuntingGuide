@@ -9,6 +9,7 @@ import * as turf from '@turf/turf';
 import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import type { Category, DataMeta, LandCollection, LandFeature, ReservoirInfo } from '../../src/types.ts';
 import { acresOf, bboxOf, labelPoint, PolygonIndex, roundGeom, toPolygonal, type Polygonal } from './geo.ts';
+import { CDL_YEAR, loadCrops } from './sources/crops.ts';
 import { loadDrawnHunts } from './sources/drawn.ts';
 import { loadFederal } from './sources/federal.ts';
 import {
@@ -21,6 +22,7 @@ import {
   loadTexasOutline,
   loadZones,
 } from './sources/overlays.ts';
+import { loadTides } from './sources/tides.ts';
 import { loadTpwd } from './sources/tpwd.ts';
 import { CORPS_LAKES, loadCorps, SWF_GUIDE_URL } from './sources/usace.ts';
 import { log, uniq, writeJson } from './util.ts';
@@ -225,6 +227,10 @@ async function main() {
   await writeJson('details.geojson', details);
 
   if (drawn) await writeJson('drawn-hunts.json', drawn.file);
+  const crops = await safe('USDA crops', () => loadCrops(lands), null);
+  if (crops && Object.keys(crops.lands).length) await writeJson('crops.json', crops);
+  const tides = await safe('NOAA tides', () => loadTides(lands), null);
+  if (tides && Object.keys(tides.lands).length) await writeJson('tides.json', tides);
 
   await writeJson('overlays/counties.geojson', counties.display);
   await writeJson('overlays/ecoregions.geojson', ecoregions.display);
@@ -267,6 +273,8 @@ async function main() {
       { name: '50 CFR 32.62 — refuge hunting regulations for Texas', url: 'https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62', retrieved },
       { name: 'USFS National Forests & Grasslands in Texas — hunting', url: 'https://www.fs.usda.gov/r08/texas/recreation/explore-forest/hunting-nfgt', retrieved },
       { name: 'National Park Service hunting pages (Big Thicket, Amistad, Lake Meredith)', url: 'https://www.nps.gov/', retrieved },
+      { name: `USDA NASS Cropland Data Layer ${CDL_YEAR} (CropScape), crops in a box reaching 2 miles past each land`, url: 'https://nassgeodata.gmu.edu/CropScape/', retrieved },
+      { name: 'NOAA CO-OPS tide stations within 10 miles of each land (predictions and water levels load live)', url: 'https://tidesandcurrents.noaa.gov/', retrieved },
       { name: 'Water Data for Texas (TWDB) reservoir levels', url: 'https://www.waterdatafortexas.org/reservoirs/statewide', retrieved, notes: 'Snapshot at build time.' },
       { name: 'U.S. Census TIGERweb (Texas outline)', url: 'https://tigerweb.geo.census.gov/', retrieved },
       { name: 'iNaturalist taxa', url: 'https://www.inaturalist.org/', retrieved },

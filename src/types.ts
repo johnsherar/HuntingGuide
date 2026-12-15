@@ -228,6 +228,39 @@ export interface DrawnHuntsFile {
   areas: Record<string, DrawnArea>;
 }
 
+/** USDA Cropland Data Layer acres around each land (crops.json). */
+export interface CropsFile {
+  year: number;
+  /** The box around each land reaches this many miles past its boundary. */
+  bufferMiles: number;
+  lands: Record<string, CropArea>;
+}
+
+export interface CropArea {
+  /** Acres in the box, and acres of it in crops. */
+  boxAcres: number;
+  cropAcres: number;
+  /** [crop, acres] for crops of at least 10 acres, largest first (at most 20). */
+  top: [string, number][];
+}
+
+export interface TideStation {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  /** Reference stations have predictions for every hour; subordinate ones only highs and lows. */
+  harmonic: boolean;
+  /** The station also measures the water level. */
+  measured: boolean;
+}
+
+export interface TidesFile {
+  stations: Record<string, TideStation>;
+  /** Land id → [station id, miles from the land] for stations within 10 miles, nearest first. */
+  lands: Record<string, [string, number][]>;
+}
+
 export interface DataMeta {
   generated: string;
   counts: Record<string, number>;

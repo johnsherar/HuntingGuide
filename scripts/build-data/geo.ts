@@ -175,3 +175,29 @@ export function clipTo(geom: Polygonal, clip: Polygonal): Polygonal | null {
     return geom;
   }
 }
+
+/**
+ * Longitude/latitude (NAD83 ≈ WGS84) to CONUS Albers Equal Area meters
+ * (EPSG:5070), the grid of the USDA Cropland Data Layer. Snyder (1987) eq. 14-1 to 14-4.
+ */
+export function toConusAlbers([lon, lat]: [number, number]): [number, number] {
+  const a = 6378137;
+  const f = 1 / 298.257222101;
+  const e2 = 2 * f - f * f;
+  const e = Math.sqrt(e2);
+  const rad = Math.PI / 180;
+  const m = (phi: number) => Math.cos(phi) / Math.sqrt(1 - e2 * Math.sin(phi) ** 2);
+  const q = (phi: number) => {
+    const s = Math.sin(phi);
+    return (1 - e2) * (s / (1 - e2 * s * s) - (1 / (2 * e)) * Math.log((1 - e * s) / (1 + e * s)));
+  };
+  const [phi0, phi1, phi2, lam0] = [23 * rad, 29.5 * rad, 45.5 * rad, -96 * rad];
+  const m1 = m(phi1);
+  const m2 = m(phi2);
+  const n = (m1 * m1 - m2 * m2) / (q(phi2) - q(phi1));
+  const C = m1 * m1 + n * q(phi1);
+  const rho = (phi: number) => (a * Math.sqrt(C - n * q(phi))) / n;
+  const theta = n * (lon * rad - lam0);
+  const r = rho(lat * rad);
+  return [r * Math.sin(theta), rho(phi0) - r * Math.cos(theta)];
+}

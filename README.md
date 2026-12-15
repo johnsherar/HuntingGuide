@@ -65,6 +65,9 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
 - **Conditions tab:**
   - Legal shooting hours for the next 7 days, sun and moon times, and solunar periods.
   - Lake level and storage (TWDB) and nearby USGS stream gauges.
+  - **Tides** on the 27 coastal places within 10 miles of a NOAA station: highs and lows for three days, and a chart of the predicted tide with the measured water level. On the Texas coast the wind often moves more water than the tide, so the gap between the two matters.
+  - **Crops nearby** (USDA Cropland Data Layer 2025, on 296 places; not on the largest lands or where the location is withheld): what farms grew in a box reaching 2 miles past the land, with the acres of dove foods (sunflower, wheat, sorghum, corn, millet and others) and waterfowl and crane foods (rice, corn, wheat, sorghum, soybeans and others).
+  - **Game birds on eBird:** the latest report of each duck, goose, dove, crane, rail, quail and turkey species near the land over the last 7, 14 or 30 days, with a warning when a protected Whooping Crane has been reported nearby. This needs your own free [eBird API key](https://ebird.org/api/keygen); the key stays in your browser and is sent only to eBird.
   - Drought category, iNaturalist game sightings nearby, CWD detections within 25 miles, and boat ramps.
 - **Sharing:** the whole view lives in the URL, so you can bookmark or share it.
 - **Display:** light and dark mode, a phone layout with a bottom sheet, keyboard navigation, and table views for the charts.
@@ -107,6 +110,8 @@ npm run preview    # serve dist/ locally
 | [USACE Tulsa District site boundaries](https://services8.arcgis.com/GvI5dZtQIoT0Fznq/arcgis/rest/services/SiteAreaFee/FeatureServer) | Lake Texoma |
 | [USFWS Interest boundaries](https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWSInterest_Simplified_Authoritative/FeatureServer) | National wildlife refuges |
 | [50 CFR 32.62](https://www.ecfr.gov/current/title-50/chapter-I/subchapter-C/part-32/section-32.62), [USFS](https://www.fs.usda.gov/r08/texas/recreation/explore-forest/hunting-nfgt) and [NPS](https://www.nps.gov/) hunting pages | Rules for refuges, national forests and park units |
+| [USDA NASS Cropland Data Layer](https://www.nass.usda.gov/Research_and_Science/Cropland/SARS1a.php) 2025, through [CropScape](https://nassgeodata.gmu.edu/CropScape/) | Crop acres around each land |
+| [NOAA CO-OPS station lists](https://api.tidesandcurrents.noaa.gov/mdapi/prod/) | Tide stations within 10 miles of each land |
 | [Water Data for Texas](https://www.waterdatafortexas.org/reservoirs/statewide) | Reservoir level snapshot |
 | [U.S. Census TIGERweb](https://tigerweb.geo.census.gov/) | Texas outline |
 
@@ -119,6 +124,8 @@ npm run preview    # serve dist/ locally
 | [USGS Water Data API](https://api.waterdata.usgs.gov/) | Stream flow and gauge height |
 | [U.S. Drought Monitor](https://droughtmonitor.unl.edu/) | Drought category at the land, and the map layer |
 | [iNaturalist](https://www.inaturalist.org/) | Game species observed nearby |
+| [eBird API 2.0](https://documenter.getpostman.com/view/664302/S1ENwy59) (Cornell Lab of Ornithology) | Recent game-bird reports, with your own key |
+| [NOAA Tides & Currents](https://api.tidesandcurrents.noaa.gov/api/prod/) | Tide predictions and measured water levels |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) | NEXRAD radar tiles |
 | [MRLC NLCD 2021](https://www.mrlc.gov/) | Land cover layer |
 | [USGS The National Map](https://www.usgs.gov/programs/national-geospatial-program/national-map) | Topo and satellite basemaps, hydrography |
@@ -169,9 +176,6 @@ This is not an official source. Boundaries can be approximate or out of date, an
 
 These would add the most for finding public hunting opportunities:
 
-- **eBird:** recent waterfowl, dove and sandhill crane sightings, which are far denser than iNaturalist's for birds. The API is free but needs a key.
-- **USDA Cropland Data Layer:** sunflower, wheat, corn and rice fields around dove leases and coastal waterfowl areas.
-- **NOAA tide predictions:** for coastal units such as Matagorda Island, J.D. Murphree and the bay refuges.
 - **Forest Service Motor Vehicle Use Maps:** which roads are open to vehicles in the national forests and grasslands.
 - **County burn bans** (Texas A&M Forest Service): for campfires at camp.
 - **Deer breeding dates by region** (TPWD rut studies): to time a trip.

@@ -152,18 +152,21 @@ export function LineChart(props: Props) {
     onHover(nearestIndex(times, t));
   };
 
-  // End labels, nudged apart so they never overlap.
-  const ends = props.endLabels
+  // End labels in the right margin, nudged apart so they never overlap. A line that stops
+  // early (measured values up to now) is labeled just past its end, below the "Now" label.
+  type EndLabel = { key: string; label: string; y: number; x: number; inline: boolean };
+  const ends: EndLabel[] = props.endLabels
     ? series
         .map((s) => {
           let i = s.values.length - 1;
           while (i >= 0 && s.values[i] == null) i--;
-          return i >= 0 ? { key: s.key, label: s.label, y: y(s.values[i]!), x: xi(i) } : null;
+          return i >= 0 ? { key: s.key, label: s.label, y: y(s.values[i]!), x: xi(i), inline: i < times.length - 1 } : null;
         })
-        .filter((v): v is { key: string; label: string; y: number; x: number } => v != null)
+        .filter((v): v is EndLabel => v != null)
         .sort((a, b) => a.y - b.y)
     : [];
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  const edge = ends.filter((e) => !e.inline);
+  for (let i = 1; i < edge.length; i++) if (edge[i].y - edge[i - 1].y < 13) edge[i].y = edge[i - 1].y + 13;
 
   const hx = hoverIndex != null && hoverIndex < times.length ? xi(hoverIndex) : null;
   const tipLeft = hx != null && hx > width * 0.6;
@@ -230,11 +233,17 @@ export function LineChart(props: Props) {
               <path className="series-line" d={pathFor(s.values, xi, y)} />
             </g>
           ))}
-          {ends.map((e) => (
-            <text key={e.key} className="chart-end-label" x={margin.left + innerW + 6} y={e.y} dy="0.32em">
-              {e.label}
-            </text>
-          ))}
+          {ends.map((e) =>
+            e.inline ? (
+              <text key={e.key} className="chart-end-label halo" x={e.x + 6} y={Math.max(margin.top + 22, e.y)} dy="0.32em">
+                {e.label}
+              </text>
+            ) : (
+              <text key={e.key} className="chart-end-label" x={margin.left + innerW + 6} y={e.y} dy="0.32em">
+                {e.label}
+              </text>
+            ),
+          )}
           {hx != null && (
             <g className="chart-crosshair">
               <line x1={hx} x2={hx} y1={margin.top} y2={baseY} />

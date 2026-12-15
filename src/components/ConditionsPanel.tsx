@@ -1,16 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { dayAstro, localMidnight, type DayAstro } from '../lib/astro.ts';
 import { DROUGHT_COLORS, DROUGHT_LABELS } from '../lib/colors.ts';
-import { loadBoatRamps, loadCwd, loadReservoirs, loadTaxa } from '../lib/data.ts';
+import { feeds, FOOD_GROUP_LABELS, foodSummary, type FoodGroup } from '../lib/crops.ts';
+import { loadBoatRamps, loadCrops, loadCwd, loadReservoirs, loadTaxa } from '../lib/data.ts';
+import { todayInTexas } from '../lib/drawn.ts';
+import {
+  BIRD_GROUPS,
+  EBIRD_KEYGEN,
+  ebirdChecklistUrl,
+  EbirdKeyError,
+  ebirdRadiusKm,
+  ebirdSpeciesUrl,
+  fetchGameBirds,
+  fmtObsDate,
+  getEbirdKey,
+  isEbirdKey,
+  setEbirdKey,
+  type GameBirdReport,
+} from '../lib/ebird.ts';
 import { fmt0, fmt1, fmtDateTime, fmtFullDate, fmtMiles, fmtTime, fmtWeekday, plural, tzAbbrev } from '../lib/format.ts';
 import { texasTimeZone, type LngLat } from '../lib/geo.ts';
 import { useAsync } from '../lib/hooks.ts';
 import { fetchDrought, fetchGauges, fetchSightings, nearbyPoints, type Nearby as NearbyPoint } from '../lib/live.ts';
 import { isoDate } from '../lib/weather.ts';
-import type { LandFeature, Species } from '../types.ts';
+import type { CropArea, LandFeature, Species } from '../types.ts';
 import { SPECIES_LABELS } from '../types.ts';
 import { BarList } from './charts/BarList.tsx';
 import { StatusBadge } from './StatusBadge.tsx';
+import { Tides } from './TidesSection.tsx';
 import { ErrorNote, Loading, Section, TableToggle } from './WeatherPanel.tsx';
 
 const RATING_WORDS = ['Slow', 'Fair', 'Good', 'Very good', 'Excellent'];
@@ -312,6 +329,283 @@ function Sightings({ land }: { land: LandFeature }) {
   );
 }
 
+/** "Doves", "Ducks, geese & cranes" or both, for a crop. */
+function feedsText(groups: FoodGroup[]): string {
+  if (groups.length === 2) return 'Doves, ducks, geese & cranes';
+  if (groups[0] === 'dove') return 'Doves';
+  if (groups[0] === 'waterfowl') return 'Ducks, geese & cranes';
+  return '';
+}
+
+const SHOWN_CROPS = 8;
+
+function CropFacts({ area, year, miles }: { area: CropArea; year: number; miles: number }) {
+  const [table, setTable] = useState(false);
+  const share = area.boxAcres ? area.cropAcres / area.boxAcres : 0;
+  const [dove, ducks] = (['dove', 'waterfowl'] as FoodGroup[]).map((g) => foodSummary(area, g));
+  // In grain country both lists are often the same fields: show them once.
+  const same = dove.acres === ducks.acres && dove.foods.map(([f]) => f).join() === ducks.foods.map(([f]) => f).join();
+  const foods = same ? [{ ...dove, label: 'Dove & waterfowl foods' }] : [dove, ducks].map((f) => ({ ...f, label: FOOD_GROUP_LABELS[f.group] }));
+  return (
+    <Section
+      title="Crops nearby"
+      note={`What farms grew in ${year}, by the USDA Cropland Data Layer, in a box reaching ${miles} miles past this land (the land included). Fields rotate from year to year, so scout before you hunt, and hunting a private field takes the owner’s permission.`}
+      actions={area.top.length ? <TableToggle table={table} onChange={setTable} /> : undefined}
+    >
+      <div className="stat-grid wide">
+        <div className="stat">
+          <div className="stat-label">Cropland</div>
+          <div className="stat-value">{share > 0 && share < 0.01 ? '<1%' : `${fmt0(share * 100)}%`}</div>
+          <div className="stat-sub">
+            {fmt0(area.cropAcres)} of {fmt0(area.boxAcres)} acres
+          </div>
+        </div>
+        {foods.map((f) => (
+          <div className="stat" key={f.group}>
+            <div className="stat-label">{f.label}</div>
+            <div className="stat-value">{f.acres ? `${fmt0(f.acres)} acres` : 'None'}</div>
+            <div className="stat-sub">
+              {f.foods.length
+                ? f.foods
+                    .slice(0, 3)
+                    .map(([food]) => food)
+                    .join(', ')
+                : 'No grain or seed crops mapped'}
+            </div>
+          </div>
+        ))}
+      </div>
+      {area.top.length === 0 ? (
+        <p className="section-note">No fields of 10 acres or more were mapped in this area.</p>
+      ) : table ? (
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Crop</th>
+                <th scope="col" className="num">
+                  Acres
+                </th>
+                <th scope="col">Food for</th>
+              </tr>
+            </thead>
+            <tbody>
+              {area.top.map(([crop, acres]) => (
+                <tr key={crop}>
+                  <th scope="row">{crop}</th>
+                  <td className="num">{fmt0(acres)}</td>
+                  <td>{feedsText(feeds(crop)) || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          <BarList
+            title="Acres by crop"
+            unit="acres"
+            format={fmt0}
+            items={area.top.slice(0, SHOWN_CROPS).map(([crop, acres]) => {
+              const who = feedsText(feeds(crop));
+              return { key: crop, label: crop, value: acres, detail: who ? `Food for ${who.toLowerCase()}` : undefined };
+            })}
+          />
+          {area.top.length > SHOWN_CROPS && (
+            <p className="section-note">Plus {plural(area.top.length - SHOWN_CROPS, 'more crop')} in the table.</p>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Crops({ land }: { land: LandFeature }) {
+  const data = useAsync(() => loadCrops(), []);
+  if (data.status === 'loading') return null;
+  if (data.status === 'error') {
+    return (
+      <Section title="Crops nearby">
+        <ErrorNote what="the crop figures" error={data.error} retry={data.reload} />
+      </Section>
+    );
+  }
+  const area = data.data.lands[land.properties.id];
+  // Large lands (a whole national forest) and private ranches with a withheld location have no figures.
+  if (!area) return null;
+  return <CropFacts area={area} year={data.data.year} miles={data.data.bufferMiles} />;
+}
+
+function EbirdKeyForm({ onSave }: { onSave: (key: string) => void }) {
+  const [value, setValue] = useState('');
+  const [invalid, setInvalid] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const key = value.trim();
+    if (isEbirdKey(key)) onSave(key);
+    else setInvalid(true);
+  };
+  return (
+    <form className="key-form" onSubmit={submit}>
+      <p className="section-note">
+        eBird shows which ducks, geese, doves and cranes birders have reported near here in the past month. Its API needs a free personal key:{' '}
+        <a href={EBIRD_KEYGEN} target="_blank" rel="noopener noreferrer">
+          request one from eBird
+        </a>{' '}
+        (you sign in with an eBird account), then paste it here.
+      </p>
+      <div className="key-row">
+        <label className="visually-hidden" htmlFor="ebird-key">
+          eBird API key
+        </label>
+        <input
+          id="ebird-key"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="eBird API key"
+          value={value}
+          aria-invalid={invalid || undefined}
+          aria-describedby="ebird-key-note"
+          onChange={(e) => {
+            setValue(e.target.value);
+            setInvalid(false);
+          }}
+        />
+        <button type="submit" className="button" disabled={!value.trim()}>
+          Save key
+        </button>
+      </div>
+      <p className={invalid ? 'error-note' : 'section-note'} id="ebird-key-note" role={invalid ? 'alert' : undefined}>
+        {invalid
+          ? 'That doesn’t look like an eBird key: it should be letters and numbers only.'
+          : 'The key stays in this browser and is sent only to eBird.'}
+      </p>
+    </form>
+  );
+}
+
+type BirdDays = 7 | 14 | 30;
+
+function BirdTable({ report, today }: { report: GameBirdReport; today: string }) {
+  const groups = BIRD_GROUPS.map((g) => ({ ...g, birds: report.birds.filter((b) => b.group === g.id) })).filter((g) => g.birds.length);
+  const crane = report.whoopingCrane;
+  return (
+    <>
+      {crane && (
+        <div className="bird-warning">
+          <StatusBadge
+            level="warning"
+            label={`Whooping Crane reported ${fmtMiles(Math.max(0.1, crane.miles))} away, ${fmtObsDate(crane.date, today).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase())}`}
+          />
+          <p className="section-note">
+            Whooping Cranes are endangered and fully protected, and they winter among Sandhill Cranes and Snow Geese. Identify every bird before you shoot.
+          </p>
+        </div>
+      )}
+      {groups.length ? (
+        <div className="table-scroll tall">
+          <table className="data-table bird-table">
+            <caption>Latest report of each game bird: {plural(report.birds.length, 'species', 'species')}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Species and place</th>
+                <th scope="col" className="num">
+                  Count
+                </th>
+                <th scope="col">Last seen</th>
+              </tr>
+            </thead>
+            {groups.map((g) => (
+              <tbody key={g.id}>
+                <tr className="group-row">
+                  <th scope="rowgroup" colSpan={3}>
+                    {g.label} <span className="muted">· {plural(g.birds.length, 'species', 'species')}</span>
+                  </th>
+                </tr>
+                {g.birds.map((b) => (
+                  <tr key={b.code}>
+                    <th scope="row">
+                      <a href={b.checklist ? ebirdChecklistUrl(b.checklist) : ebirdSpeciesUrl(b.code)} target="_blank" rel="noopener noreferrer">
+                        {b.common}
+                      </a>
+                      <div className="cell-sub">
+                        {b.privatePlace ? 'Private location' : b.place} · {fmtMiles(Math.max(0.1, b.miles))}
+                      </div>
+                    </th>
+                    <td className="num">{b.count == null ? 'Seen' : fmt0(b.count)}</td>
+                    <td>{fmtObsDate(b.date, today)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      ) : (
+        <p className="section-note">No game birds were reported nearby in this period.</p>
+      )}
+    </>
+  );
+}
+
+function EbirdReports({ pt, km, ebirdKey, onRemove }: { pt: LngLat; km: number; ebirdKey: string; onRemove: () => void }) {
+  const [days, setDays] = useState<BirdDays>(14);
+  const data = useAsync((signal) => fetchGameBirds(pt, ebirdKey, days, km, signal), [pt[0], pt[1], km, days, ebirdKey]);
+  return (
+    <>
+      <div className="segmented" role="group" aria-label="Time period">
+        {([7, 14, 30] as BirdDays[]).map((d) => (
+          <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)}>
+            Last {d} days
+          </button>
+        ))}
+      </div>
+      {data.status === 'loading' && <Loading what="eBird reports" />}
+      {data.status === 'error' &&
+        (data.error instanceof EbirdKeyError ? (
+          <p className="error-note" role="alert">
+            eBird did not accept the saved key. Remove it and paste it again, or{' '}
+            <a href={EBIRD_KEYGEN} target="_blank" rel="noopener noreferrer">
+              check your key on eBird
+            </a>
+            .
+          </p>
+        ) : (
+          <ErrorNote what="eBird reports" error={data.error} retry={data.reload} />
+        ))}
+      {data.status === 'ok' && <BirdTable report={data.data} today={todayInTexas()} />}
+      <p className="section-note">
+        Data from{' '}
+        <a href="https://ebird.org/" target="_blank" rel="noopener noreferrer">
+          eBird
+        </a>{' '}
+        (Cornell Lab of Ornithology).{' '}
+        <button type="button" className="link-button" onClick={onRemove}>
+          Remove my eBird key
+        </button>
+      </p>
+    </>
+  );
+}
+
+function GameBirds({ land }: { land: LandFeature }) {
+  const p = land.properties;
+  const [key, setKey] = useState(getEbirdKey);
+  const km = ebirdRadiusKm(p.bbox);
+  const save = (k: string) => {
+    setEbirdKey(k);
+    setKey(k);
+  };
+  return (
+    <Section
+      title="Game birds on eBird"
+      note={`The latest report of each game bird from birders’ checklists within ${fmt0(km / 1.609344)} miles. It shows which birds have arrived, not how many there are.`}
+    >
+      {key ? <EbirdReports pt={p.center} km={km} ebirdKey={key} onRemove={() => save('')} /> : <EbirdKeyForm onSave={save} />}
+    </Section>
+  );
+}
+
 type RampPoint = NearbyPoint<{ name: string; water: string }>;
 interface RampGroup {
   name: string;
@@ -417,15 +711,21 @@ export function ConditionsPanel({ land }: { land: LandFeature }) {
     <div className="tab-body">
       <SunMoon pt={pt} />
       <Water land={land} />
+      <Tides land={land} />
       <Drought pt={pt} />
+      <Crops land={land} />
       <Sightings land={land} />
+      <GameBirds land={land} />
       <Nearby land={land} />
       <p className="source-note">
         Gauges: <a href="https://waterdata.usgs.gov/" target="_blank" rel="noopener noreferrer">USGS Water Data</a>. Lakes:{' '}
-        <a href="https://www.waterdatafortexas.org/reservoirs/statewide" target="_blank" rel="noopener noreferrer">Water Data for Texas</a>. Drought:{' '}
+        <a href="https://www.waterdatafortexas.org/reservoirs/statewide" target="_blank" rel="noopener noreferrer">Water Data for Texas</a>. Tides:{' '}
+        <a href="https://tidesandcurrents.noaa.gov/" target="_blank" rel="noopener noreferrer">NOAA Tides &amp; Currents</a>. Drought:{' '}
         <a href="https://droughtmonitor.unl.edu/" target="_blank" rel="noopener noreferrer">U.S. Drought Monitor</a>. Sightings:{' '}
-        <a href="https://www.inaturalist.org/" target="_blank" rel="noopener noreferrer">iNaturalist</a>. Boat ramps and CWD: TPWD. Sun and moon are
-        computed on your device.
+        <a href="https://www.inaturalist.org/" target="_blank" rel="noopener noreferrer">iNaturalist</a> and{' '}
+        <a href="https://ebird.org/" target="_blank" rel="noopener noreferrer">eBird</a>. Crops:{' '}
+        <a href="https://www.nass.usda.gov/Research_and_Science/Cropland/SARS1a.php" target="_blank" rel="noopener noreferrer">USDA NASS Cropland Data Layer</a>.
+        Boat ramps and CWD: TPWD. Sun and moon are computed on your device.
       </p>
     </div>
   );

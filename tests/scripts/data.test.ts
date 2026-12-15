@@ -9,10 +9,12 @@ import {
   AGENCY_LABELS,
   CATEGORY_LABELS,
   SPECIES_LABELS,
+  type CropsFile,
   type DataMeta,
   type DetailProps,
   type DrawnHuntsFile,
   type LandCollection,
+  type TidesFile,
 } from '../../src/types.ts';
 
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(`../../public/data/${path}`, import.meta.url), 'utf8')) as T;
@@ -21,6 +23,8 @@ const lands = read<LandCollection>('lands.geojson');
 const meta = read<DataMeta>('meta.json');
 const details = read<{ features: { properties: DetailProps }[] }>('details.geojson');
 const drawn = read<DrawnHuntsFile>('drawn-hunts.json');
+const crops = read<CropsFile>('crops.json');
+const tides = read<TidesFile>('tides.json');
 const TEXAS = [-107, 25.5, -93, 37]; // generous outline of Texas plus border lakes
 
 describe('lands.geojson', () => {
@@ -132,5 +136,65 @@ describe('drawn-hunts.json', () => {
       }
     }
     expect(meta.counts.drawnHunts).toBe(hunts);
+  });
+});
+
+describe('crops.json', () => {
+  const ids = new Map(lands.features.map((f) => [f.properties.id, f.properties]));
+
+  it('covers most lands, never a withheld location', () => {
+    const entries = Object.entries(crops.lands);
+    expect(entries.length).toBeGreaterThan(250);
+    for (const [id] of entries) {
+      expect(ids.has(id), id).toBe(true);
+      expect(ids.get(id)?.locationWithheld, id).toBeFalsy();
+    }
+  });
+
+  it('has consistent acres', () => {
+    for (const [id, a] of Object.entries(crops.lands)) {
+      expect(a.cropAcres, id).toBeLessThanOrEqual(a.boxAcres);
+      // A box at least 4 miles on a side is over 10,000 acres; on the Rio Grande the map
+      // covers only the U.S. side, so allow less.
+      expect(a.boxAcres, id).toBeGreaterThan(2_000);
+      const listed = a.top.reduce((sum, [, acres]) => sum + acres, 0);
+      expect(listed, id).toBeLessThanOrEqual(a.cropAcres + a.top.length);
+      for (let i = 1; i < a.top.length; i++) expect(a.top[i][1], id).toBeLessThanOrEqual(a.top[i - 1][1]);
+      for (const [name, acres] of a.top) {
+        expect(name, id).toBeTruthy();
+        expect(acres, `${id} ${name}`).toBeGreaterThanOrEqual(10);
+      }
+    }
+  });
+});
+
+describe('tides.json', () => {
+  const ids = new Map(lands.features.map((f) => [f.properties.id, f.properties]));
+
+  it('lists stations near coastal lands', () => {
+    expect(Object.keys(tides.lands).length).toBeGreaterThan(15);
+    for (const [id, list] of Object.entries(tides.lands)) {
+      expect(ids.has(id), id).toBe(true);
+      expect(ids.get(id)?.category, id).not.toBe('dove');
+      expect(list.length, id).toBeGreaterThan(0);
+      expect(list.length, id).toBeLessThanOrEqual(3);
+      for (let i = 0; i < list.length; i++) {
+        const [station, miles] = list[i];
+        expect(tides.stations[station], `${id} ${station}`).toBeTruthy();
+        expect(miles, `${id} ${station}`).toBeLessThanOrEqual(10);
+        if (i) expect(miles).toBeGreaterThanOrEqual(list[i - 1][1]);
+      }
+    }
+  });
+
+  it('has Texas coast stations with NOAA ids', () => {
+    for (const s of Object.values(tides.stations)) {
+      expect(s.id).toMatch(/^\d{7}$/);
+      expect(s.name).toMatch(/[a-z]/);
+      expect(s.lon).toBeGreaterThan(-98);
+      expect(s.lon).toBeLessThan(-93.5);
+      expect(s.lat).toBeGreaterThan(25.8);
+      expect(s.lat).toBeLessThan(30.2);
+    }
   });
 });
