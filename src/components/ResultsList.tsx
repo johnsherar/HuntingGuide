@@ -37,13 +37,15 @@ interface Props {
   selectedId: string | null;
   sort: SortKey;
   hasOrigin: boolean;
+  /** The map is colored by hunting pressure, so the swatches and rows follow it. */
+  byPressure: boolean;
   onSort: (s: SortKey) => void;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
   onZoomAll: () => void;
 }
 
-export function ResultsList({ results, total, selectedId, sort, hasOrigin, onSort, onSelect, onHover, onZoomAll }: Props) {
+export function ResultsList({ results, total, selectedId, sort, hasOrigin, byPressure, onSort, onSelect, onHover, onZoomAll }: Props) {
   return (
     <section className="results" aria-label="Matching places">
       <div className="results-head">
@@ -82,7 +84,7 @@ export function ResultsList({ results, total, selectedId, sort, hasOrigin, onSor
                   onFocus={() => onHover(p.id)}
                   onBlur={() => onHover(null)}
                 >
-                  <ClassSwatch land={land} />
+                  <ClassSwatch land={land} byPressure={byPressure} />
                   <span className="result-main">
                     <span className="result-name">{p.name}</span>
                     <span className="result-meta">
@@ -91,7 +93,7 @@ export function ResultsList({ results, total, selectedId, sort, hasOrigin, onSor
                     </span>
                     <span className="result-meta">
                       <span className="result-class">{MAP_CLASS_SHORT[cls]}</span>
-                      {sort === 'pressure' && demandLabel(p) ? <> · {demandLabel(p)}</> : speciesLine(land) && <> · {speciesLine(land)}</>}
+                      {(sort === 'pressure' || byPressure) && demandLabel(p) ? <> · {demandLabel(p)}</> : speciesLine(land) && <> · {speciesLine(land)}</>}
                     </span>
                   </span>
                   {distance != null && <span className="result-distance">{distance === 0 ? 'Here' : fmtMiles(distance)}</span>}

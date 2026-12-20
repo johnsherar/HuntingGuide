@@ -26,6 +26,11 @@
   --cls-limited: #f47230;
   --cls-unknown: #8f8f8f;
   --cls-closed: #6b6b6b;
+  --pr-1: #84b9f3;
+  --pr-2: #519ced;
+  --pr-3: #257de0;
+  --pr-4: #1b64be;
+  --pr-5: #0f4a96;
   --good: #0aac23;
   --warning: #fbb315;
   --serious: #f18a59;
@@ -62,6 +67,11 @@
     --cls-limited: #e76624;
     --cls-unknown: #8a8a8a;
     --cls-closed: #6b6b6b;
+    --pr-1: #1757ac;
+    --pr-2: #2370cd;
+    --pr-3: #338ced;
+    --pr-4: #6aabf1;
+    --pr-5: #9dc8f7;
     --private-fill: #9a9a9a;
     --road: #9887ef;
     --ohv: #e24d8b;
@@ -92,6 +102,11 @@
   --cls-limited: #e76624;
   --cls-unknown: #8a8a8a;
   --cls-closed: #6b6b6b;
+  --pr-1: #1757ac;
+  --pr-2: #2370cd;
+  --pr-3: #338ced;
+  --pr-4: #6aabf1;
+  --pr-5: #9dc8f7;
   --private-fill: #9a9a9a;
   --road: #9887ef;
   --ohv: #e24d8b;
@@ -555,6 +570,25 @@ select {
 .cls-closed {
   --c: var(--cls-closed);
   background: repeating-linear-gradient(135deg, var(--cls-closed) 0 1.5px, transparent 1.5px 4px);
+}
+.pr-1 {
+  --c: var(--pr-1);
+}
+.pr-2 {
+  --c: var(--pr-2);
+}
+.pr-3 {
+  --c: var(--pr-3);
+}
+.pr-4 {
+  --c: var(--pr-4);
+}
+.pr-5 {
+  --c: var(--pr-5);
+}
+/* The map fills pressure levels at about 75%, so the swatches do too. */
+.swatch[class*='pr-'] {
+  background: color-mix(in srgb, var(--c) 75%, transparent);
 }
 .swatch.hatch-critical {
   border-color: var(--critical);

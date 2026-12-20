@@ -8,7 +8,7 @@ interface Props {
   onOverlays: (o: OverlayState) => void;
 }
 
-type BoolKey = Exclude<keyof OverlayState, 'zones'>;
+type BoolKey = Exclude<keyof OverlayState, 'zones' | 'pressure'>;
 
 const TOGGLES: { key: BoolKey; label: string; note: string }[] = [
   { key: 'details', label: 'Unit details', note: 'No-hunt zones, private in-holdings, parking, roads and campsites inside TPWD units (zoom in)' },
@@ -62,6 +62,19 @@ export function LayerControl({ basemap, onBasemap, overlays, onOverlays }: Props
                   {b.label}
                 </label>
               ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Color places by</legend>
+            <div className="basemap-options">
+              <label className="radio" title="How you get in: APH permit, license or agency permit, drawn hunts">
+                <input type="radio" name="colorby" checked={!overlays.pressure} onChange={() => onOverlays({ ...overlays, pressure: false })} />
+                Access
+              </label>
+              <label className="radio" title="Local demand: people within 60 miles per acre of walk-in public hunting land nearby">
+                <input type="radio" name="colorby" checked={overlays.pressure} onChange={() => onOverlays({ ...overlays, pressure: true })} />
+                Hunting pressure
+              </label>
             </div>
           </fieldset>
           <fieldset>

@@ -147,6 +147,8 @@ export interface LandProps {
   huntAcres?: number;
   /** How crowded the place is likely to be (see scripts/build-data/sources/pressure.ts). */
   pressure?: Pressure;
+  /** Local-demand level 1–5, a flat copy of pressure.demand for map styling (map tiles cannot read nested values). */
+  pressureLevel?: number;
 }
 
 /** Hunting-pressure measures for one land; each is present only where its data exists. */

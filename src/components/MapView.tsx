@@ -24,6 +24,7 @@ import {
   type OverlayState,
 } from '../lib/mapStyle.ts';
 import { isOpenOn, mmddInTexas, openText, VEHICLE_TEXT } from '../lib/mvum.ts';
+import { demandLabel } from '../lib/pressure.ts';
 import type { LandFeature, MvumProps } from '../types.ts';
 import { CATEGORY_SINGULAR } from '../types.ts';
 
@@ -131,6 +132,7 @@ export function MapView(props: Props) {
           access: f.properties.access,
           acres: f.properties.acres ?? 0,
           pt: f.geometry.type === 'Point',
+          pressureLevel: f.properties.pressureLevel ?? 0,
         },
       })),
     };
@@ -252,7 +254,8 @@ export function MapView(props: Props) {
           tip.setLngLat(e.lngLat).setDOMContent(popupContent(title, lines.slice(0, 1))).addTo(map);
         } else if (land) {
           const p = land.properties;
-          const line = `${CATEGORY_SINGULAR[p.category]} · ${MAP_CLASS_SHORT[mapClass(p)]}`;
+          const level = propsRef.current.overlays.pressure ? (demandLabel(p) ?? 'No pressure estimate') : null;
+          const line = `${CATEGORY_SINGULAR[p.category]} · ${level ?? MAP_CLASS_SHORT[mapClass(p)]}`;
           tip.setLngLat(e.lngLat).setDOMContent(popupContent(p.name, [line])).addTo(map);
         } else {
           tip.remove();

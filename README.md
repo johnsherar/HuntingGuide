@@ -43,6 +43,7 @@ All 138 TPWD drawn-hunt areas for 2026-27 are on the map. Where an area is not a
   - Every filter chip shows how many places it would match.
 - **Sorting:** nearest, name, size or least pressure (fewest nearby people per public acre). The list and the map stay in sync.
 - **Layers:**
+  - **Color places by** access (the default) or **hunting pressure**: a five-step blue scale from very low to very high local demand, with gray for places without an estimate (drawn hunts only, or not verified). The legend counts places at each level, and the list swatches follow the map.
   - Dove, duck, goose and sandhill crane zones; counties; Gould ecoregions; TPWD boat ramps; CWD detections.
   - **Forest roads open to vehicles** in the national forests and grasslands, from the Forest Service Motor Vehicle Use Maps: roads for highway-legal vehicles, routes open to OHVs, and seasonal roads drawn dashed on the days they are closed. Click a road for its open dates, vehicles and surface. Roads not on these maps are closed to motor vehicles.
   - Live weather radar, the U.S. Drought Monitor, NLCD land cover and USGS hydrography.

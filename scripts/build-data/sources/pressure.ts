@@ -11,6 +11,7 @@
  *     public hunting land open without a draw within the same 60 miles.
  */
 import type { DrawnHuntsFile, LandFeature, LandProps, Pressure } from '../../../src/types.ts';
+import { demandStep } from '../../../src/lib/pressure.ts';
 import { fetchText, log } from '../util.ts';
 
 export const VISITS_REPORT = {
@@ -187,6 +188,7 @@ export async function loadPressure(lands: LandFeature[], drawn: DrawnHuntsFile |
   for (const l of lands) {
     const p = pressure.get(l.properties.id);
     if (p) l.properties.pressure = p;
+    if (p?.demand) l.properties.pressureLevel = demandStep(p.demand.rank);
   }
   return pressure.size;
 }

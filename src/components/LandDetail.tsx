@@ -35,9 +35,12 @@ interface Props {
   originLabel: string | null;
 }
 
-export function ClassSwatch({ land }: { land: LandFeature }) {
-  const cls = mapClass(land.properties);
-  return <span className={`swatch cls-${cls}`} aria-hidden="true" />;
+/** The land's map color: its access class, or its pressure level when the map is colored by pressure. */
+export function ClassSwatch({ land, byPressure = false }: { land: LandFeature; byPressure?: boolean }) {
+  const p = land.properties;
+  const cls = mapClass(p);
+  const name = byPressure && cls !== 'closed' ? (p.pressureLevel ? `pr-${p.pressureLevel}` : 'cls-unknown') : `cls-${cls}`;
+  return <span className={`swatch ${name}`} aria-hidden="true" />;
 }
 
 const BASIS_LABELS: Record<MeansEntry['basis'], string> = {

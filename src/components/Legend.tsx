@@ -1,17 +1,20 @@
 import { useState } from 'react';
 import { DROUGHT_COLORS, DROUGHT_LABELS, MAP_CLASS_LABELS, MAP_CLASS_ORDER, type MapClass } from '../lib/colors.ts';
 import { fmt0 } from '../lib/format.ts';
+import { DEMAND_LEVELS } from '../lib/pressure.ts';
 import { DETAIL_LABELS, FACILITY_GLYPHS, zoneLabel, type OverlayState } from '../lib/mapStyle.ts';
 
 interface Props {
   overlays: OverlayState;
   counts: Record<MapClass, number>;
+  /** Places at each local-demand level 1–5 (index 0 = no estimate, 6 = closed). */
+  pressureCounts: number[];
   collapsedByDefault: boolean;
   /** True when the map is zoomed in far enough to draw TPWD unit details. */
   detailsVisible: boolean;
 }
 
-export function Legend({ overlays, counts, collapsedByDefault, detailsVisible }: Props) {
+export function Legend({ overlays, counts, pressureCounts, collapsedByDefault, detailsVisible }: Props) {
   const [open, setOpen] = useState(!collapsedByDefault);
   const classes = MAP_CLASS_ORDER.filter((c) => counts[c] > 0);
   return (
@@ -21,15 +24,45 @@ export function Legend({ overlays, counts, collapsedByDefault, detailsVisible }:
       </button>
       {open && (
         <div className="legend-body">
-          <ul className="legend-list" aria-label="Hunting access">
-            {classes.map((c) => (
-              <li key={c}>
-                <span className={`swatch cls-${c}`} aria-hidden="true" />
-                <span className="legend-label">{MAP_CLASS_LABELS[c]}</span>
-                <span className="legend-count">{fmt0(counts[c])}</span>
-              </li>
-            ))}
-          </ul>
+          {overlays.pressure ? (
+            <>
+              <div className="legend-title">Hunting pressure (local demand)</div>
+              <ul className="legend-list" aria-label="Hunting pressure">
+                {[5, 4, 3, 2, 1].map((lvl) => (
+                  <li key={lvl}>
+                    <span className={`swatch pr-${lvl}`} aria-hidden="true" />
+                    <span className="legend-label">{DEMAND_LEVELS[lvl - 1]}</span>
+                    <span className="legend-count">{fmt0(pressureCounts[lvl])}</span>
+                  </li>
+                ))}
+                {pressureCounts[0] > 0 && (
+                  <li>
+                    <span className="swatch cls-unknown" aria-hidden="true" />
+                    <span className="legend-label">No estimate (drawn hunts only or not verified)</span>
+                    <span className="legend-count">{fmt0(pressureCounts[0])}</span>
+                  </li>
+                )}
+                {pressureCounts[6] > 0 && (
+                  <li>
+                    <span className="swatch cls-closed" aria-hidden="true" />
+                    <span className="legend-label">{MAP_CLASS_LABELS.closed}</span>
+                    <span className="legend-count">{fmt0(pressureCounts[6])}</span>
+                  </li>
+                )}
+              </ul>
+              <p className="legend-note">People within 60 miles per acre of walk-in public hunting land nearby, in fifths of all places. Select a place for reported visits and drawn hunters.</p>
+            </>
+          ) : (
+            <ul className="legend-list" aria-label="Hunting access">
+              {classes.map((c) => (
+                <li key={c}>
+                  <span className={`swatch cls-${c}`} aria-hidden="true" />
+                  <span className="legend-label">{MAP_CLASS_LABELS[c]}</span>
+                  <span className="legend-count">{fmt0(counts[c])}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {overlays.details && detailsVisible && (
             <div className="legend-group">
               <div className="legend-title">Inside TPWD units</div>

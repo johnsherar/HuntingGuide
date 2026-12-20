@@ -89,6 +89,16 @@ export const PALETTE: Record<Theme, MapPalette> = {
   },
 };
 
+/**
+ * Hunting-pressure levels 1–5 (Very low → Very high): one blue ramp, an ordinal form, validated with
+ * the dataviz palette check (--ordinal). Light runs light→dark from step 250; dark runs dark→light
+ * from step 600, so the low end recedes toward each surface. Places without an estimate use `unknown`.
+ */
+export const PRESSURE_RAMP: Record<Theme, string[]> = {
+  light: ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96'],
+  dark: ['#1757ac', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7'],
+};
+
 /** U.S. Drought Monitor category colors (the map convention readers know). */
 export const DROUGHT_COLORS = ['#ffff00', '#fcd37f', '#ffaa00', '#e60000', '#730000'];
 export const DROUGHT_LABELS = [

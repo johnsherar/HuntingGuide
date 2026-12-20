@@ -83,6 +83,15 @@ export function App() {
     return c;
   }, [results]);
 
+  const pressureCounts = useMemo(() => {
+    const c = [0, 0, 0, 0, 0, 0, 0];
+    for (const r of results) {
+      const p = r.land.properties;
+      c[p.status === 'closed' ? 6 : (p.pressureLevel ?? 0)]++;
+    }
+    return c;
+  }, [results]);
+
   const counties = useMemo(() => [...new Set((lands ?? []).flatMap((l) => l.properties.counties))].sort(), [lands]);
   const ecoregions = useMemo(() => [...new Set((lands ?? []).flatMap((l) => l.properties.ecoregions ?? []))].sort(), [lands]);
 
@@ -268,6 +277,7 @@ export function App() {
                 selectedId={selectedId}
                 sort={sort}
                 hasOrigin={!!origin}
+                byPressure={overlays.pressure}
                 onSort={setSort}
                 onSelect={(id) => select(id, true)}
                 onHover={setHoverId}
@@ -297,7 +307,7 @@ export function App() {
           />
         )}
         <LayerControl basemap={basemap} onBasemap={setBasemap} overlays={overlays} onOverlays={setOverlays} />
-        {lands && <Legend overlays={overlays} counts={classCounts} collapsedByDefault={mobile} detailsVisible={zoom >= 11} />}
+        {lands && <Legend overlays={overlays} counts={classCounts} pressureCounts={pressureCounts} collapsedByDefault={mobile} detailsVisible={zoom >= 11} />}
       </main>
       <About open={aboutOpen} onClose={() => setAboutOpen(false)} meta={meta} />
     </div>

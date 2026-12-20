@@ -26,6 +26,7 @@ const allOn: OverlayState = {
   drought: true,
   landcover: true,
   hydro: true,
+  pressure: true,
 };
 
 const ctx = (c: Partial<StyleContext> = {}): StyleContext => ({
@@ -58,6 +59,23 @@ describe('forest roads', () => {
 
   it('keeps the overlay in the URL list', () => {
     expect(overlaysFromList(overlaysToList({ ...DEFAULT_OVERLAYS, mvum: true })).mvum).toBe(true);
+  });
+});
+
+describe('hunting pressure coloring', () => {
+  it('colors lands and markers by pressure level, and back by access when off', () => {
+    const fill = (o: OverlayState) => composeStyle(base, ctx({ overlays: o })).layers.find((l) => l.id === 'app-lands-fill');
+    const on = fill({ ...DEFAULT_OVERLAYS, pressure: true });
+    expect(JSON.stringify(on?.type === 'fill' && on.paint?.['fill-color'])).toContain('pressureLevel');
+    const off = fill(DEFAULT_OVERLAYS);
+    expect(JSON.stringify(off?.type === 'fill' && off.paint?.['fill-color'])).not.toContain('pressureLevel');
+    const centers = composeStyle(base, ctx({ overlays: { ...DEFAULT_OVERLAYS, pressure: true } })).layers.find((l) => l.id === 'app-centers');
+    expect(JSON.stringify(centers?.type === 'circle' && centers.paint?.['circle-color'])).toContain('pressureLevel');
+  });
+
+  it('keeps the choice in the URL list', () => {
+    expect(overlaysToList({ ...DEFAULT_OVERLAYS, pressure: true })).toContain('pressure');
+    expect(overlaysFromList(overlaysToList({ ...DEFAULT_OVERLAYS, pressure: true })).pressure).toBe(true);
   });
 });
 

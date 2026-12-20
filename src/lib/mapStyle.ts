@@ -12,7 +12,7 @@ import type {
   SourceSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
-import { DROUGHT_COLORS, PALETTE, type Theme } from './colors.ts';
+import { DROUGHT_COLORS, PALETTE, PRESSURE_RAMP, type Theme } from './colors.ts';
 import { dataUrl } from './data.ts';
 import type { LngLat } from './geo.ts';
 import { DROUGHT_TEXAS_URL } from './live.ts';
@@ -41,6 +41,8 @@ export interface OverlayState {
   drought: boolean;
   landcover: boolean;
   hydro: boolean;
+  /** Color places by hunting pressure instead of by access. */
+  pressure: boolean;
 }
 
 export const DEFAULT_OVERLAYS: OverlayState = {
@@ -55,10 +57,11 @@ export const DEFAULT_OVERLAYS: OverlayState = {
   drought: false,
   landcover: false,
   hydro: false,
+  pressure: false,
 };
 
 type BoolOverlay = Exclude<keyof OverlayState, 'zones'>;
-const BOOL_KEYS: BoolOverlay[] = ['details', 'counties', 'ecoregions', 'boatRamps', 'cwd', 'mvum', 'radar', 'drought', 'landcover', 'hydro'];
+const BOOL_KEYS: BoolOverlay[] = ['details', 'counties', 'ecoregions', 'boatRamps', 'cwd', 'mvum', 'radar', 'drought', 'landcover', 'hydro', 'pressure'];
 
 export function overlaysToList(o: OverlayState): string[] {
   const list: string[] = BOOL_KEYS.filter((k) => o[k]);
@@ -208,6 +211,18 @@ function classColor(theme: Theme): DataDrivenPropertyValueSpecification<string> 
   return ['match', CLASS_EXPR, 'aph', p.aph, 'open', p.open, 'limited', p.limited, 'unknown', p.unknown, p.closed];
 }
 
+/** Fill by local-demand level; places without an estimate are gray, closed ones keep their hatch. */
+function pressureColor(theme: Theme): DataDrivenPropertyValueSpecification<string> {
+  const r = PRESSURE_RAMP[theme];
+  const p = PALETTE[theme];
+  return [
+    'case',
+    ['==', ['get', 'status'], 'closed'],
+    p.closed,
+    ['match', ['coalesce', ['get', 'pressureLevel'], 0], 1, r[0], 2, r[1], 3, r[2], 4, r[3], 5, r[4], p.unknown],
+  ];
+}
+
 const isPoint: FilterSpecification = ['==', ['geometry-type'], 'Point'];
 const notPoint: FilterSpecification = ['!=', ['geometry-type'], 'Point'];
 
@@ -256,7 +271,7 @@ export const zoneLabel = (z: ZoneType) => ZONE_LABELS[z];
 function appLayers(ctx: StyleContext): { sources: Record<string, SourceSpecification>; under: LayerSpecification[]; over: LayerSpecification[] } {
   const p = PALETTE[ctx.theme];
   const o = ctx.overlays;
-  const color = classColor(ctx.theme);
+  const color = o.pressure ? pressureColor(ctx.theme) : classColor(ctx.theme);
   const visible: FilterSpecification | null = ctx.visibleIds ? ['in', ['get', 'id'], ['literal', ctx.visibleIds]] : null;
   const sources: Record<string, SourceSpecification> = {
     'app-lands': {
@@ -318,7 +333,10 @@ function appLayers(ctx: StyleContext): { sources: Record<string, SourceSpecifica
       filter: all(notPoint, ['!=', ['get', 'status'], 'closed'], visible),
       paint: {
         'fill-color': color,
-        'fill-opacity': ['interpolate', ['linear'], ['zoom'], 5, ctx.theme === 'dark' ? 0.42 : 0.34, 13, ctx.theme === 'dark' ? 0.22 : 0.16],
+        // The pressure ramp needs a stronger fill so its five steps stay apart.
+        'fill-opacity': o.pressure
+          ? ['interpolate', ['linear'], ['zoom'], 5, 0.75, 13, 0.4]
+          : ['interpolate', ['linear'], ['zoom'], 5, ctx.theme === 'dark' ? 0.42 : 0.34, 13, ctx.theme === 'dark' ? 0.22 : 0.16],
       },
     },
     {
